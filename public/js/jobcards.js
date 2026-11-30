@@ -1110,7 +1110,8 @@
       var card = findCard(targetId);
       if (card) {
         initialUrlCardChecked = true;
-        focusJobCard(card.id); // no popup: just show the card (e.g. from Queue "View Job Card")
+        focusJobCard(card.id);
+        openDetail(card.id);
       }
     }
   }

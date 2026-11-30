@@ -382,12 +382,36 @@
     return html;
   }
 
-  function openCompletedJobModal(id) {
-    var card = lastAllJobcards.filter(function (c) { return String(c.id) === String(id); })[0];
-    if (!card) {
-      card = lastCompletedAll.filter(function (c) { return String(c.id) === String(id); })[0];
+  async function openCompletedJobModal(id) {
+    if (!id) return;
+    var rawId = String(id).trim();
+    var cleanId = rawId.replace(/^[#\s]+/, '');
+
+    function findInLists() {
+      var pool = (lastAllJobcards && lastAllJobcards.length) ? lastAllJobcards : lastCompletedAll;
+      return pool.filter(function (c) {
+        var cId = String(c.id).trim();
+        var cClean = cId.replace(/^[#\s]+/, '');
+        return cId === rawId || cClean === cleanId || String(c.id) === String(id);
+      })[0];
     }
-    if (!card) return;
+
+    var card = findInLists();
+    if (!card) {
+      try {
+        var res = await fetch('/api/jobcards?t=' + Date.now(), { headers: { 'Accept': 'application/json' } });
+        if (res.ok) {
+          lastAllJobcards = await res.json();
+          card = findInLists();
+        }
+      } catch (e) {
+        console.error('Failed to fetch job card:', e);
+      }
+    }
+    if (!card) {
+      window.location.href = '/jobcards?id=' + encodeURIComponent(id);
+      return;
+    }
 
     currentCompletedJobId = card.id;
 
@@ -829,10 +853,10 @@
         return;
       }
 
-      // Bay card "View Job Card": go to the Job Cards page, which opens this card (/jobcards?id=…)
+      // Bay card "View Job Card": open job card directly in modal
       var viewJobBtn = e.target.closest('[data-view-job]');
       if (viewJobBtn) {
-        window.location.href = '/jobcards?id=' + encodeURIComponent(viewJobBtn.getAttribute('data-view-job'));
+        openCompletedJobModal(viewJobBtn.getAttribute('data-view-job'));
         return;
       }
 
