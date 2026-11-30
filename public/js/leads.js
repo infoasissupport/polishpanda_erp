@@ -1820,12 +1820,34 @@
       var res = await fetch('/api/leads/follow-ups?category=' + encodeURIComponent(currentCategory), { headers: { 'Accept': 'application/json' } });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       var data = await res.json();
-      FUX.scheduled = data.scheduled || [];
-      FUX.completed = data.completed || [];
+      FUX.scheduled = Array.isArray(data.scheduled) ? data.scheduled : [];
+      FUX.completed = Array.isArray(data.completed) ? data.completed : [];
       fuxRender();
     } catch (err) {
-      console.error('Failed to load follow-ups:', err);
-      fuxEmptyEl.innerHTML = '<i class="ti ti-alert-circle"></i><div>Could not load follow-ups. Please try again.</div>';
+      console.warn('Failed to load follow-ups from API, falling back to loaded leads:', err);
+      if (Array.isArray(LEADS) && LEADS.length > 0) {
+        FUX.scheduled = LEADS.filter(function (l) {
+          return l.follow_up_date && l.status !== 'converted' && l.status !== 'lost';
+        }).sort(function (a, b) {
+          var da = String(a.follow_up_date || '').slice(0, 10);
+          var db = String(b.follow_up_date || '').slice(0, 10);
+          return da.localeCompare(db);
+        });
+        FUX.completed = [];
+        LEADS.forEach(function (l) {
+          if (l.follow_ups && Array.isArray(l.follow_ups)) {
+            l.follow_ups.forEach(function (fu) {
+              if (fu.interaction_type === 'Follow-up Completed') {
+                var copy = Object.assign({}, fu, { lead: l });
+                FUX.completed.push(copy);
+              }
+            });
+          }
+        });
+        fuxRender();
+      } else {
+        fuxEmptyEl.innerHTML = '<i class="ti ti-alert-circle"></i><div>Could not load follow-ups. Please try again.</div>';
+      }
     }
   }
 

@@ -1090,33 +1090,51 @@ FILES:
      */
     public function getLeadFollowUpsOverview(Request $request)
     {
-        $userId = $this->currentUserId();
-        $leadsQuery = Lead::where('user_id', $userId)->with(['customer', 'followUps']);
-        $leadsQuery = $this->applyBranchFilter($leadsQuery, $request);
-        if ($request->filled('category') && $request->input('category') !== 'all') {
-            $leadsQuery->where('category', $request->input('category'));
+        try {
+            $userId = $this->currentUserId();
+            $leadsQuery = Lead::where('user_id', $userId)->with(['customer', 'followUps']);
+            $leadsQuery = $this->applyBranchFilter($leadsQuery, $request);
+            if ($request->filled('category') && $request->input('category') !== 'all') {
+                $leadsQuery->where('category', $request->input('category'));
+            }
+            $leads = $leadsQuery->get();
+
+            $scheduled = $leads
+                ->filter(fn ($lead) => !empty($lead->follow_up_date) && !in_array($lead->status, ['converted', 'lost']))
+                ->sortBy(function ($lead) {
+                    if (empty($lead->follow_up_date)) return '';
+                    if ($lead->follow_up_date instanceof \DateTimeInterface) {
+                        return $lead->follow_up_date->format('Y-m-d');
+                    }
+                    return substr((string) $lead->follow_up_date, 0, 10);
+                })
+                ->values();
+
+            $completed = collect();
+            if (Schema::hasTable('lead_follow_ups')) {
+                $completed = LeadFollowUp::whereIn('lead_id', $leads->pluck('id'))
+                    ->where('interaction_type', 'Follow-up Completed')
+                    ->orderBy('created_at', 'desc')
+                    ->get()
+                    ->map(function ($log) use ($leads) {
+                        $log->setAttribute('lead', $leads->firstWhere('id', $log->lead_id));
+                        return $log;
+                    })
+                    ->values();
+            }
+
+            return response()->json([
+                'scheduled' => $scheduled,
+                'completed' => $completed,
+            ]);
+        } catch (\Throwable $e) {
+            \Log::error('getLeadFollowUpsOverview error: ' . $e->getMessage());
+            return response()->json([
+                'scheduled' => [],
+                'completed' => [],
+                'error' => $e->getMessage(),
+            ], 200);
         }
-        $leads = $leadsQuery->get();
-
-        $scheduled = $leads
-            ->filter(fn ($lead) => !empty($lead->follow_up_date) && !in_array($lead->status, ['converted', 'lost']))
-            ->sortBy(fn ($lead) => $lead->follow_up_date->format('Y-m-d'))
-            ->values();
-
-        $completed = LeadFollowUp::whereIn('lead_id', $leads->pluck('id'))
-            ->where('interaction_type', 'Follow-up Completed')
-            ->orderBy('created_at', 'desc')
-            ->get()
-            ->map(function ($log) use ($leads) {
-                $log->setAttribute('lead', $leads->firstWhere('id', $log->lead_id));
-                return $log;
-            })
-            ->values();
-
-        return response()->json([
-            'scheduled' => $scheduled,
-            'completed' => $completed,
-        ]);
     }
 
     /**
@@ -1133,7 +1151,15 @@ FILES:
             'next_follow_up_date' => 'nullable|date',
         ]);
 
-        $dueLabel = $lead->follow_up_date ? $lead->follow_up_date->format('d M Y') : null;
+        $dueLabel = null;
+        if ($lead->follow_up_date) {
+            if ($lead->follow_up_date instanceof \DateTimeInterface) {
+                $dueLabel = $lead->follow_up_date->format('d M Y');
+            } else {
+                $ts = strtotime((string) $lead->follow_up_date);
+                $dueLabel = $ts ? date('d M Y', $ts) : (string) $lead->follow_up_date;
+            }
+        }
         $notes = trim($validated['notes'] ?? '');
         if ($notes === '') {
             $notes = 'Follow-up completed' . ($dueLabel ? ' (was due ' . $dueLabel . ')' : '');
