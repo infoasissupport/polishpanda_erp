@@ -2391,6 +2391,8 @@ FILES:
             } else {
                 $validated['completed_at_at'] = now();
             }
+        } elseif (in_array($validated['stage'] ?? null, ['assigned', 'inprogress']) && Schema::hasColumn('job_cards', 'completed_at_at')) {
+            $validated['completed_at_at'] = null;
         }
 
         if (!Schema::hasColumn('job_cards', 'branch_id')) {

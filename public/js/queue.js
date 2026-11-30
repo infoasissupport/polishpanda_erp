@@ -537,9 +537,43 @@
         footerHtml += '<button type="button" class="btn btn-accent" id="cjmAdvanceBtn"><i class="ti ti-check"></i>Mark Completed</button>';
       } else if (isStarting) {
         footerHtml += '<button type="button" class="btn btn-accent" id="cjmAdvanceBtn"><i class="ti ti-player-play"></i>Start Job</button>';
+      } else if (isCancelled) {
+        footerHtml += '<button type="button" class="btn" id="cjmRevertBtn" style="color:#d97706;border-color:#f59e0b;background:#fffbeb;font-weight:600;"><i class="ti ti-rotate-2"></i>Revert Job</button>';
       }
       footerHtml += '<button type="button" class="btn" onclick="window.SW.closeModal(\'completedJobModal\')">Close</button>';
       footerEl.innerHTML = footerHtml;
+
+      var revBtn = document.getElementById('cjmRevertBtn');
+      if (revBtn) {
+        revBtn.addEventListener('click', async function () {
+          revBtn.disabled = true;
+          var newStage = (card.started_at || card.started_at_at) ? 'inprogress' : 'assigned';
+          if (!confirm('Revert cancelled job #' + card.id + ' back to ' + (newStage === 'inprogress' ? 'In Progress' : 'Assigned') + '?')) {
+            revBtn.disabled = false;
+            return;
+          }
+          var cleanNote = (card.note || '').replace(/\[CANCELLED REASON\]\s*[^\n]*\n?/g, '').trim();
+          try {
+            var res = await fetch('/api/jobcards/' + card.id, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({ stage: newStage, note: cleanNote })
+            });
+            if (res.ok) {
+              window.SW.closeModal('completedJobModal');
+              window.SW.showToast('Job card #' + card.id + ' reverted');
+              await loadQueue();
+            } else {
+              var err = await res.json().catch(function () { return {}; });
+              alert(err.message || 'Failed to revert job.');
+              revBtn.disabled = false;
+            }
+          } catch (e) {
+            console.error(e);
+            revBtn.disabled = false;
+          }
+        });
+      }
 
       var advBtn = document.getElementById('cjmAdvanceBtn');
       if (advBtn) {

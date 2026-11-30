@@ -13,7 +13,8 @@
   var STAGE_COLOR = {
     assigned: { bg: '#EFF6FF', text: '#1D4ED8' },
     inprogress: { bg: '#FFF4E0', text: '#92400E' },
-    completed: { bg: '#E7F7EE', text: '#166534' }
+    completed: { bg: '#E7F7EE', text: '#166534' },
+    cancelled: { bg: '#FEE2E2', text: '#991B1B' }
   };
   var PAGE_SIZE = 8;
   var CAR_ICON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h-2v-6l2-5h9l4 5h1a2 2 0 0 1 2 2v4h-2"></path><circle cx="7" cy="17" r="2"></circle><circle cx="17" cy="17" r="2"></circle><path d="M9 17h6"></path></svg>';
@@ -124,7 +125,9 @@
   }
 
   function rowActionHtml(card, color) {
-    if (card.stage === 'cancelled') return '<span style="color:#94a3b8; font-size:12px; font-weight:600;">Cancelled</span>';
+    if (card.stage === 'cancelled') {
+      return '<button type="button" class="btn jc-action-btn jc-revert-btn" data-action="revert" data-id="' + escapeHtml(card.id) + '" style="color:#d97706;border-color:#f59e0b;background:#fffbeb;font-weight:600;"><i class="ti ti-rotate-2"></i>Revert Job</button>';
+    }
     if (card.stage === 'assigned') {
       return '<button type="button" class="btn jc-action-btn" data-action="start" style="color:' + color.text + ';border-color:' + color.text + ';"><i class="ti ti-check"></i>Start Job</button>';
     }
@@ -229,6 +232,58 @@
     renderPager(filtered.length, totalPages, start);
   }
 
+  async function revertJobCard(card) {
+    if (!card) return;
+    var targetStage = (card.startedAt || card.started_at || card.started_at_at) ? 'inprogress' : 'assigned';
+    var stageTitle = targetStage === 'inprogress' ? 'In Progress' : 'Assigned';
+    if (!confirm('Revert cancelled job card #' + card.id + ' back to ' + stageTitle + '?')) return;
+
+    var cleanNote = (card.note || '').replace(/\[CANCELLED REASON\]\s*[^\n]*\n?/g, '').trim();
+
+    try {
+      var res = await fetch('/api/jobcards/' + card.id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          stage: targetStage,
+          note: cleanNote
+        })
+      });
+
+      if (res.ok) {
+        window.SW.closeModal('jobCardModal');
+        window.SW.showToast('Job card #' + card.id + ' reverted to ' + stageTitle);
+        await loadJobCards();
+      } else {
+        var err = await res.json().catch(function () { return {}; });
+        // If bay is occupied when trying inprogress, prompt to revert to assigned instead
+        if (targetStage === 'inprogress' && res.status === 422) {
+          if (confirm((err.message || 'Bay is occupied.') + '\n\nWould you like to revert this job card to "Assigned" instead?')) {
+            var fallbackRes = await fetch('/api/jobcards/' + card.id, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({
+                stage: 'assigned',
+                note: cleanNote
+              })
+            });
+            if (fallbackRes.ok) {
+              window.SW.closeModal('jobCardModal');
+              window.SW.showToast('Job card #' + card.id + ' reverted to Assigned');
+              await loadJobCards();
+              return;
+            }
+          }
+        } else {
+          alert(err.message || 'Failed to revert job card.');
+        }
+      }
+    } catch (e) {
+      console.error(e);
+      alert('A network error occurred while reverting the job card.');
+    }
+  }
+
   tableRows.addEventListener('click', async function (e) {
     var deleteBtn = e.target.closest('.jc-delete-btn');
     if (deleteBtn) {
@@ -261,16 +316,22 @@
       return;
     }
     
+    var revertBtn = e.target.closest('[data-action="revert"]');
+    if (revertBtn) {
+      e.stopPropagation();
+      var rCard = findCard(revertBtn.getAttribute('data-id') || (revertBtn.closest('tr') && revertBtn.closest('tr').getAttribute('data-id')));
+      if (rCard) {
+        revertJobCard(rCard);
+      }
+      return;
+    }
+
     var cancelledRow = e.target.closest('.cancelled-row');
     if (cancelledRow && !e.target.closest('.jc-action-btn') && !e.target.closest('.jc-edit-btn') && !e.target.closest('.jc-delete-btn')) {
       e.stopPropagation();
       var card = findCard(cancelledRow.getAttribute('data-id'));
-      if (card && card.note && card.note.includes('[CANCELLED REASON]')) {
-         var reasonMatch = card.note.match(/\[CANCELLED REASON\] (.*)/);
-         var reasonText = reasonMatch ? reasonMatch[1] : 'Unknown';
-         alert('Cancellation Reason: ' + reasonText);
-      } else {
-         alert('This job was cancelled.');
+      if (card) {
+        openDetail(card.id);
       }
       return;
     }
@@ -644,9 +705,24 @@
   }
 
   function renderFooter(card) {
+    if (card.stage === 'cancelled') {
+      var revertHtml = '<button type="button" class="btn" id="jcModalRevertBtn" style="color:#d97706;border-color:#f59e0b;background:#fffbeb;font-weight:600;"><i class="ti ti-rotate-2"></i>Revert Job Card</button>';
+      revertHtml += '<span style="flex:1;"></span>';
+      revertHtml += '<button type="button" class="btn" onclick="window.SW.closeModal(\'jobCardModal\')">Close</button>';
+      detailFooter.innerHTML = revertHtml;
+      detailFooter.style.display = 'flex';
+      detailFooter.style.alignItems = 'center';
+
+      var modalRevertBtn = document.getElementById('jcModalRevertBtn');
+      if (modalRevertBtn) {
+        modalRevertBtn.addEventListener('click', function () {
+          revertJobCard(card);
+        });
+      }
+      return;
+    }
     var html = '<button type="button" class="btn jc-cancel-btn" id="jcCancelBtn"><i class="ti ti-x"></i>Cancel job</button>';
     html += '<span style="flex:1;"></span>';
-    if (card.stage === 'cancelled') return '<span style="color:#94a3b8; font-size:12px; font-weight:600;">Cancelled</span>';
     if (card.stage === 'assigned') {
       html += '<button type="button" class="btn btn-accent" id="jcAdvanceBtn"><i class="ti ti-check"></i>Start job</button>';
     } else if (card.stage === 'inprogress') {
