@@ -2275,7 +2275,7 @@ FILES:
             'staff' => $validated['staff'],
             'bay' => $validated['bay'] ?? '',
             'stage' => 'assigned',
-            'started_at' => now()->format('H:i'),
+            'started_at' => now()->setTimezone('Asia/Kolkata')->format('H:i'),
             'checklist' => $checklist,
             'note' => $validated['note'] ?? '',
             'photos' => 0,
@@ -2393,6 +2393,15 @@ FILES:
             }
         } elseif (in_array($validated['stage'] ?? null, ['assigned', 'inprogress']) && Schema::hasColumn('job_cards', 'completed_at_at')) {
             $validated['completed_at_at'] = null;
+        }
+
+        if ($newStage === 'inprogress' && $card->stage === 'assigned') {
+            if (!$card->created_at || !$card->created_at->isBefore(today())) {
+                $validated['started_at'] = now()->setTimezone('Asia/Kolkata')->format('H:i');
+                if (Schema::hasColumn('job_cards', 'started_at_at')) {
+                    $validated['started_at_at'] = now();
+                }
+            }
         }
 
         if (!Schema::hasColumn('job_cards', 'branch_id')) {

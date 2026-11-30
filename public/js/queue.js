@@ -617,6 +617,10 @@
       var fromTimestamp = new Date(card.started_at_at);
       if (!isNaN(fromTimestamp.getTime())) return fromTimestamp;
     }
+    if (card.created_at) {
+      var fromCreated = new Date(card.created_at);
+      if (!isNaN(fromCreated.getTime())) return fromCreated;
+    }
     if (card.started_at) {
       var parts = String(card.started_at).split(':');
       var hh = parseInt(parts[0], 10);

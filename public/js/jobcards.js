@@ -60,6 +60,10 @@
       var fromTimestamp = new Date(card.started_at_at);
       if (!isNaN(fromTimestamp.getTime())) return fromTimestamp;
     }
+    if (card.created_at) {
+      var fromCreated = new Date(card.created_at);
+      if (!isNaN(fromCreated.getTime())) return fromCreated;
+    }
     if (card.started_at) {
       var parts = String(card.started_at).split(':');
       var hh = parseInt(parts[0], 10);
@@ -69,10 +73,6 @@
         fromTimeString.setHours(hh, mm, 0, 0);
         return fromTimeString;
       }
-    }
-    if (card.created_at) {
-      var fromCreated = new Date(card.created_at);
-      if (!isNaN(fromCreated.getTime())) return fromCreated;
     }
     return null;
   }
@@ -574,7 +574,27 @@
     var metaParts = [];
     if (card.staff) metaParts.push(metaItem('ti-users', 'Staff', card.staff));
     if (card.bay) metaParts.push(metaItem('ti-map-pin', 'Bay', card.bay));
-    if (card.startedAt) metaParts.push(metaItem('ti-clock-hour-4', 'Started', card.startedAt));
+
+    if (card.stage === 'assigned') {
+      var createdDate = card.created_at ? new Date(card.created_at) : getJobStartDate(card);
+      if (createdDate && !isNaN(createdDate.getTime())) {
+        metaParts.push(metaItem('ti-clock-hour-4', 'Created', formatTime12(createdDate)));
+      }
+    } else {
+      var startDate = getJobStartDate(card);
+      var startLabel = startDate ? formatTime12(startDate) : (card.startedAt || card.started_at);
+      if (startLabel) {
+        metaParts.push(metaItem('ti-clock-hour-4', 'Started', startLabel));
+      }
+      if (card.stage === 'completed') {
+        var completedDate = card.completed_at_at ? new Date(card.completed_at_at) : null;
+        var compTime = (completedDate && !isNaN(completedDate.getTime())) ? formatTime12(completedDate) : (card.signedOffTime || '');
+        if (compTime) {
+          metaParts.push(metaItem('ti-circle-check', 'Completed', compTime));
+        }
+      }
+    }
+
     if (card.invoice) {
       var paid = card.invoice.status === 'paid';
       metaParts.push('<span class="jc-meta-item"><i class="ti ti-credit-card"></i><span class="jc-meta-label">Payment</span><span class="jc-meta-value" style="color:' + (paid ? '#166534' : '#991b1b') + ';">' + (paid ? 'Paid' : 'Pending') + '</span></span>');
@@ -1199,7 +1219,8 @@
         JOBCARDS = await res.json();
         JOBCARDS = JOBCARDS.filter(function (c) {
           // Normalize API camelCase format if needed
-          c.startedAt = c.started_at;
+          var sDate = getJobStartDate(c);
+          c.startedAt = sDate ? formatTime12(sDate) : c.started_at;
           c.signedOffBy = c.signed_off_by;
           c.signedOffTime = c.signed_off_time;
           return true;
