@@ -1948,18 +1948,26 @@
     return estRound((Number(s.cgst_rate) || 0) + (Number(s.sgst_rate) || 0));
   }
 
-  function estTotals(items, discountValue) {
+  function estTotals(items) {
     var subtotal = 0;
-    (items || EST.items).forEach(function (it) { subtotal += estLine(it).amount; });
+    var discount = 0;
+    (items || EST.items).forEach(function (it) {
+      var l = estLine(it);
+      subtotal += l.gross;
+      discount += l.discount;
+    });
     subtotal = estRound(subtotal);
-    var raw = discountValue != null ? discountValue : document.getElementById('estDiscount').value;
-    var discount = Math.min(subtotal, Math.max(0, Number(raw) || 0));
+    discount = estRound(discount);
     return { subtotal: subtotal, discount: discount, total: estRound(subtotal - discount) };
   }
 
   function estRenderTotals() {
     var t = estTotals();
     document.getElementById('estSubtotal').textContent = estMoneyShort(t.subtotal);
+    var discEl = document.getElementById('estDiscountTotal');
+    if (discEl) {
+      discEl.textContent = t.discount > 0 ? '- ' + estMoneyShort(t.discount) : estMoneyShort(0);
+    }
     document.getElementById('estTotal').textContent = estMoneyShort(t.total);
   }
 
@@ -1973,6 +1981,7 @@
         '<td data-label="Qty"><input type="number" class="est-in-qty" min="1" step="1" value="' + escapeHtml(String(it.quantity)) + '" aria-label="Quantity"></td>' +
         '<td data-label="Unit"><input type="text" class="est-in-unit" value="' + escapeHtml(it.unit || 'Nos') + '" aria-label="Unit"></td>' +
         '<td data-label="Price (incl. GST)"><input type="number" class="est-in-price" min="0" step="0.01" value="' + escapeHtml(String(it.price)) + '" aria-label="Price including GST"></td>' +
+        '<td data-label="Disc (₹)"><input type="number" class="est-in-disc" min="0" step="0.01" value="' + escapeHtml(String(it.discount || 0)) + '" aria-label="Item discount"></td>' +
         '<td data-label="GST %"><input type="number" class="est-in-gst" min="0" max="100" step="0.5" value="' + escapeHtml(String(it.gst_rate || 0)) + '" aria-label="GST percent"></td>' +
         '<td data-label="Amount" class="est-amt">' + estMoneyShort(estLine(it).amount) + '</td>' +
         '<td class="est-del-cell"><button type="button" class="est-del" title="Remove item" aria-label="Remove item"><i class="ti ti-trash"></i></button></td>' +
@@ -1990,11 +1999,11 @@
     estRenderItems();
   }
   function estServiceItem(s) {
-    return { name: s.name, type: 'service', price: Number(s.price) || 0, quantity: 1, hsn: s.hsn_sac || '', unit: 'Nos',
+    return { name: s.name, type: 'service', price: Number(s.price) || 0, quantity: 1, discount: 0, hsn: s.hsn_sac || '', unit: 'Nos',
       gst_rate: s.gst_rate != null && s.gst_rate !== '' ? Number(s.gst_rate) : estCompanyRate() };
   }
   function estProductItem(p) {
-    return { name: p.name, type: 'product', price: Number(p.unit_cost) || 0, quantity: 1, hsn: p.hsn_sac || p.hsn_code || p.hsn || '',
+    return { name: p.name, type: 'product', price: Number(p.unit_cost) || 0, quantity: 1, discount: 0, hsn: p.hsn_sac || p.hsn_code || p.hsn || '',
       unit: p.unit || 'Nos', gst_rate: estCompanyRate() };
   }
 
@@ -2057,15 +2066,24 @@
     var saved = lead.estimate || null;
     document.getElementById('estNumber').textContent = saved && saved.number ? saved.number : '';
     document.getElementById('estLeadLine').textContent = [lead.name, formatPhone(lead.phone), [lead.vehicle, lead.vehicle_plate].filter(Boolean).join(' · ')].filter(Boolean).join('  ·  ');
-    document.getElementById('estDiscount').value = saved ? (saved.discount || 0) : 0;
     document.getElementById('estNotes').value = saved && saved.notes ? saved.notes : '';
     document.getElementById('estValidUntil').value = saved && saved.valid_until ? String(saved.valid_until).slice(0, 10) : estInDays(7);
     document.getElementById('estSavedInfo').textContent = saved && saved.updated_at ? 'Last saved ' + estDay(saved.updated_at) : 'Not saved yet';
 
     await Promise.all([estLoadSettings(), estLoadPickers()]);
     if (saved && Array.isArray(saved.items) && saved.items.length) {
+      var hasItemDiscounts = saved.items.some(function (it) { return (Number(it.discount) || 0) > 0; });
+      var legacyRemaining = !hasItemDiscounts ? Math.max(0, Number(saved.discount) || 0) : 0;
       EST.items = saved.items.map(function (it) {
-        return { name: it.name, type: it.type || 'custom', price: Number(it.price) || 0, quantity: Number(it.quantity) || 1,
+        var price = Number(it.price) || 0;
+        var qty = Number(it.quantity) || 1;
+        var disc = Number(it.discount) || 0;
+        if (legacyRemaining > 0) {
+          var maxForItem = estRound(price * qty);
+          disc = Math.min(maxForItem, legacyRemaining);
+          legacyRemaining = estRound(legacyRemaining - disc);
+        }
+        return { name: it.name, type: it.type || 'custom', price: price, quantity: qty, discount: disc,
           hsn: it.hsn || '', unit: it.unit || 'Nos', gst_rate: it.gst_rate != null ? Number(it.gst_rate) : estCompanyRate() };
       });
     } else {
@@ -2073,7 +2091,7 @@
       EST.items = [];
       if (lead.service_interested) {
         var svc = (SERVICES || []).find(function (s) { return s.name === lead.service_interested; });
-        EST.items.push(svc ? estServiceItem(svc) : { name: lead.service_interested, type: 'custom', price: Number(lead.estimated_value) || 0, quantity: 1, hsn: '', unit: 'Nos', gst_rate: estCompanyRate() });
+        EST.items.push(svc ? estServiceItem(svc) : { name: lead.service_interested, type: 'custom', price: Number(lead.estimated_value) || 0, quantity: 1, discount: 0, hsn: '', unit: 'Nos', gst_rate: estCompanyRate() });
       }
     }
     estRenderItems();
@@ -2085,8 +2103,9 @@
     var t = estTotals();
     return {
       items: EST.items.map(function (it) {
+        var l = estLine(it);
         return { name: String(it.name || '').trim(), type: it.type, price: Number(it.price) || 0, quantity: Number(it.quantity) || 1,
-          hsn: String(it.hsn || '').trim(), unit: String(it.unit || '').trim() || 'Nos', gst_rate: Number(it.gst_rate) || 0 };
+          discount: l.discount, hsn: String(it.hsn || '').trim(), unit: String(it.unit || '').trim() || 'Nos', gst_rate: Number(it.gst_rate) || 0 };
       }),
       discount: t.discount,
       notes: document.getElementById('estNotes').value.trim() || null,
@@ -2166,12 +2185,11 @@
       this.value = '';
     });
     document.getElementById('estAddCustom').addEventListener('click', function () {
-      EST.items.push({ name: '', type: 'custom', price: 0, quantity: 1, hsn: '', unit: 'Nos', gst_rate: estCompanyRate() });
+      EST.items.push({ name: '', type: 'custom', price: 0, quantity: 1, discount: 0, hsn: '', unit: 'Nos', gst_rate: estCompanyRate() });
       estRenderItems();
       var names = estItemsEl.querySelectorAll('.est-in-name');
       if (names.length) names[names.length - 1].focus();
     });
-    document.getElementById('estDiscount').addEventListener('input', estRenderTotals);
 
     // edits update the item list and totals without re-rendering (keeps the cursor where it is)
     estItemsEl.addEventListener('input', function (e) {
@@ -2185,6 +2203,7 @@
       if (c.contains('est-in-unit')) it.unit = e.target.value;
       if (c.contains('est-in-qty')) it.quantity = Math.max(0, Number(e.target.value) || 0);
       if (c.contains('est-in-price')) it.price = Math.max(0, Number(e.target.value) || 0);
+      if (c.contains('est-in-disc')) it.discount = Math.max(0, Number(e.target.value) || 0);
       if (c.contains('est-in-gst')) it.gst_rate = Math.min(100, Math.max(0, Number(e.target.value) || 0));
       tr.querySelector('.est-amt').textContent = estMoneyShort(estLine(it).amount);
       estRenderTotals();

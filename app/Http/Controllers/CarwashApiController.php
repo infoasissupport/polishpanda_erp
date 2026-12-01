@@ -970,6 +970,7 @@ FILES:
             'estimate.items.*.type' => 'nullable|string|max:20',
             'estimate.items.*.price' => 'nullable|numeric|min:0',
             'estimate.items.*.quantity' => 'nullable|numeric|min:0.01',
+            'estimate.items.*.discount' => 'nullable|numeric|min:0',
             'estimate.items.*.hsn' => 'nullable|string|max:50',
             'estimate.items.*.unit' => 'nullable|string|max:20',
             'estimate.items.*.gst_rate' => 'nullable|numeric|min:0|max:100',
@@ -980,17 +981,27 @@ FILES:
 
         if (array_key_exists('estimate', $validated) && is_array($validated['estimate'])) {
             // Totals are worked out here so the saved estimate and Est. Value always agree
-            $items = array_values(array_map(fn ($it) => [
-                'name' => trim($it['name']),
-                'type' => $it['type'] ?? 'custom',
-                'price' => round((float) ($it['price'] ?? 0), 2),
-                'quantity' => round((float) ($it['quantity'] ?? 1), 2) ?: 1,
-                'hsn' => trim((string) ($it['hsn'] ?? '')) ?: null,
-                'unit' => trim((string) ($it['unit'] ?? '')) ?: 'Nos',
-                'gst_rate' => round((float) ($it['gst_rate'] ?? 0), 2), // price is GST-inclusive at this rate
-            ], $validated['estimate']['items'] ?? []));
+            $items = array_values(array_map(function ($it) {
+                $price = round((float) ($it['price'] ?? 0), 2);
+                $qty = round((float) ($it['quantity'] ?? 1), 2) ?: 1;
+                $gross = round($price * $qty, 2);
+                $disc = min($gross, max(0, round((float) ($it['discount'] ?? 0), 2)));
+                return [
+                    'name' => trim($it['name']),
+                    'type' => $it['type'] ?? 'custom',
+                    'price' => $price,
+                    'quantity' => $qty,
+                    'discount' => $disc,
+                    'hsn' => trim((string) ($it['hsn'] ?? '')) ?: null,
+                    'unit' => trim((string) ($it['unit'] ?? '')) ?: 'Nos',
+                    'gst_rate' => round((float) ($it['gst_rate'] ?? 0), 2), // price is GST-inclusive at this rate
+                ];
+            }, $validated['estimate']['items'] ?? []));
             $subtotal = round(array_sum(array_map(fn ($it) => $it['price'] * $it['quantity'], $items)), 2);
-            $discount = min($subtotal, round((float) ($validated['estimate']['discount'] ?? 0), 2));
+            $itemDiscountTotal = round(array_sum(array_map(fn ($it) => $it['discount'], $items)), 2);
+            $discount = $itemDiscountTotal > 0
+                ? min($subtotal, $itemDiscountTotal)
+                : min($subtotal, max(0, round((float) ($validated['estimate']['discount'] ?? 0), 2)));
             $validated['estimate'] = [
                 // e.g. PP-EST-26-27-12: financial year (Apr–Mar) + lead number; kept once assigned
                 'number' => $lead->estimate['number'] ?? ('PP-EST-' . (now()->month >= 4 ? now()->format('y') . '-' . now()->addYear()->format('y') : now()->subYear()->format('y') . '-' . now()->format('y')) . '-' . $lead->id),

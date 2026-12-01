@@ -601,7 +601,7 @@
 
         <div class="est-items-wrap">
           <table class="est-items">
-            <thead><tr><th>Item</th><th class="est-th-hsn">HSN/ SAC</th><th class="est-th-qty">Qty</th><th class="est-th-unit">Unit</th><th class="est-th-price">Price (incl. GST)</th><th class="est-th-gst">GST %</th><th class="est-th-amt">Amount</th><th class="est-th-del"></th></tr></thead>
+            <thead><tr><th>Item</th><th class="est-th-hsn">HSN/ SAC</th><th class="est-th-qty">Qty</th><th class="est-th-unit">Unit</th><th class="est-th-price">Price (incl. GST)</th><th class="est-th-disc">Disc (₹)</th><th class="est-th-gst">GST %</th><th class="est-th-amt">Amount</th><th class="est-th-del"></th></tr></thead>
             <tbody id="estItems"></tbody>
           </table>
           <div class="est-empty" id="estEmpty">Add services or products to build the estimate.</div>
@@ -614,7 +614,7 @@
           </div>
           <div class="est-totals">
             <div class="est-total-row"><span>Subtotal</span><span id="estSubtotal">₹0</span></div>
-            <div class="est-total-row est-discount-row"><label for="estDiscount">Discount (₹)</label><input type="number" id="estDiscount" min="0" step="1" value="0"></div>
+            <div class="est-total-row est-discount-row" id="estDiscountRow"><span>Discount</span><span id="estDiscountTotal">₹0</span></div>
             <div class="est-total-row est-grand"><span>Total</span><span id="estTotal">₹0</span></div>
             <div class="est-saved" id="estSavedInfo"></div>
           </div>

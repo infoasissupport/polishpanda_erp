@@ -1920,16 +1920,17 @@
 
 
 /* ---- Estimation popup v2: Edit / Preview tabs, GST item columns ---- */
-#estimateModal .est-modal{width:min(1040px,96vw);max-width:1040px;}
+#estimateModal .est-modal{width:min(1120px,96vw);max-width:1120px;}
 #estimateModal .est-tabs{display:flex;gap:4px;padding:10px 10px 0;border-bottom:1px solid #eaecf0;background:#fff;}
 #estimateModal .est-tab{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 16px;border:0;border-bottom:2px solid transparent;
   background:transparent;color:#667085;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:-1px;}
 #estimateModal .est-tab.active{color:#b45309;border-bottom-color:#f59e0b;}
 #estimateModal .est-preview{padding:14px 20px;background:#f2f4f7;}
 #estimateModal .est-preview iframe{display:block;width:100%;height:calc(100dvh - 12vh - 210px);min-height:420px;border:1px solid #d0d5dd;border-radius:8px;background:#fff;}
-#estimateModal .est-th-hsn{width:110px;}
-#estimateModal .est-th-unit{width:80px;}
-#estimateModal .est-th-gst{width:80px;}
+#estimateModal .est-th-hsn{width:104px;}
+#estimateModal .est-th-unit{width:74px;}
+#estimateModal .est-th-disc{width:96px;}
+#estimateModal .est-th-gst{width:76px;}
 #estimateModal .est-th-price{width:130px;}
 #estimateModal .est-items td:first-child{min-width:220px;}
 #estimateModal .est-items-wrap{overflow-x:auto;}
@@ -1944,18 +1945,19 @@
 
 /* ---- Estimation item table: fixed column widths, one-line headers, numbers always visible ---- */
 @media (min-width:761px){
-  #estimateModal .est-items{table-layout:fixed;min-width:960px;}
+  #estimateModal .est-items{table-layout:fixed;min-width:1020px;}
   #estimateModal .est-items th{white-space:nowrap;padding:10px 8px;}
   #estimateModal .est-items td{padding:8px;}
   #estimateModal .est-items th:first-child,#estimateModal .est-items td:first-child{padding-left:12px;min-width:0;}
   #estimateModal .est-items th:first-child{width:auto;}
-  #estimateModal .est-th-hsn{width:104px;}
-  #estimateModal .est-th-qty{width:72px;}
-  #estimateModal .est-th-unit{width:72px;}
-  #estimateModal .est-th-price{width:136px;}
-  #estimateModal .est-th-gst{width:76px;}
-  #estimateModal .est-th-amt{width:112px;}
-  #estimateModal .est-th-del{width:52px;}
+  #estimateModal .est-th-hsn{width:96px;}
+  #estimateModal .est-th-qty{width:68px;}
+  #estimateModal .est-th-unit{width:68px;}
+  #estimateModal .est-th-price{width:130px;}
+  #estimateModal .est-th-disc{width:96px;}
+  #estimateModal .est-th-gst{width:72px;}
+  #estimateModal .est-th-amt{width:108px;}
+  #estimateModal .est-th-del{width:48px;}
 }
 /* quantity, price and GST % show their values in full: no spinner arrows covering the number */
 #estimateModal .est-items input[type="number"]{-moz-appearance:textfield;appearance:textfield;text-align:right;padding:0 8px;}
@@ -1968,7 +1970,7 @@
 
 /* ==========================================================================
    Estimation items ≤1199px: compact cards instead of the table (no sideways scrolling).
-   Row 1 = type tag + item name + delete; row 2 = labelled HSN / Qty / Unit / Price / GST % / Amount.
+   Row 1 = type tag + item name + delete; row 2 = labelled HSN / Qty / Unit / Price / Disc / GST % / Amount.
    1200px and wider keep the table layout above.
    ========================================================================== */
 @media (max-width:1199px){
@@ -1978,10 +1980,10 @@
   #estimateModal .est-items tbody{display:flex;flex-direction:column;gap:10px;}
   #estimateModal .est-items tr{
     display:grid;
-    grid-template-columns:minmax(0,1.1fr) minmax(0,.7fr) minmax(0,.8fr) minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1fr);
+    grid-template-columns:minmax(0,1fr) minmax(0,.65fr) minmax(0,.7fr) minmax(0,1.2fr) minmax(0,.9fr) minmax(0,.7fr) minmax(0,1fr);
     grid-template-areas:
-      "item item item item item del"
-      "hsn  qty  unit price gst amt";
+      "item item item item item item del"
+      "hsn  qty  unit price disc gst amt";
     gap:10px;align-items:end;
     padding:12px;border:1px solid #eaecf0;border-radius:12px;background:#fff;
   }
@@ -1992,8 +1994,9 @@
   #estimateModal .est-items td:nth-child(3){grid-area:qty;}
   #estimateModal .est-items td:nth-child(4){grid-area:unit;}
   #estimateModal .est-items td:nth-child(5){grid-area:price;}
-  #estimateModal .est-items td:nth-child(6){grid-area:gst;}
-  #estimateModal .est-items td:nth-child(7){grid-area:amt;}
+  #estimateModal .est-items td:nth-child(6){grid-area:disc;}
+  #estimateModal .est-items td:nth-child(7){grid-area:gst;}
+  #estimateModal .est-items td:nth-child(8){grid-area:amt;}
   #estimateModal .est-items td.est-del-cell{grid-area:del;justify-self:end;align-self:center;}
   /* small grey label above each detail box */
   #estimateModal .est-items td[data-label]:not(:first-child)::before{
@@ -2007,14 +2010,15 @@
   #estimateModal .est-item-cell .est-in-name{font-weight:600;}
   #estimateModal .est-empty{border:1px dashed #d0d5dd;border-radius:12px;}
 }
-/* phones: details split into two rows of three */
+/* phones: details split into tidy rows */
 @media (max-width:560px){
   #estimateModal .est-items tr{
     grid-template-columns:repeat(3,minmax(0,1fr));
     grid-template-areas:
-      "item  item item"
-      "hsn   qty  unit"
-      "price gst  amt";
+      "item  item  item"
+      "hsn   qty   unit"
+      "price disc  gst"
+      "amt   amt   amt";
   }
   #estimateModal .est-items td:nth-child(1){grid-column:1 / 3;}
   #estimateModal .est-items td.est-del-cell{grid-area:auto;grid-column:3;grid-row:1;}
