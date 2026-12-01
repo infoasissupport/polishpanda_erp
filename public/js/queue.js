@@ -382,12 +382,36 @@
     return html;
   }
 
-  function openCompletedJobModal(id) {
-    var card = lastAllJobcards.filter(function (c) { return String(c.id) === String(id); })[0];
-    if (!card) {
-      card = lastCompletedAll.filter(function (c) { return String(c.id) === String(id); })[0];
+  async function openCompletedJobModal(id) {
+    if (!id) return;
+    var rawId = String(id).trim();
+    var cleanId = rawId.replace(/^[#\s]+/, '');
+
+    function findInLists() {
+      var pool = (lastAllJobcards && lastAllJobcards.length) ? lastAllJobcards : lastCompletedAll;
+      return pool.filter(function (c) {
+        var cId = String(c.id).trim();
+        var cClean = cId.replace(/^[#\s]+/, '');
+        return cId === rawId || cClean === cleanId || String(c.id) === String(id);
+      })[0];
     }
-    if (!card) return;
+
+    var card = findInLists();
+    if (!card) {
+      try {
+        var res = await fetch('/api/jobcards?t=' + Date.now(), { headers: { 'Accept': 'application/json' } });
+        if (res.ok) {
+          lastAllJobcards = await res.json();
+          card = findInLists();
+        }
+      } catch (e) {
+        console.error('Failed to fetch job card:', e);
+      }
+    }
+    if (!card) {
+      window.location.href = '/jobcards?id=' + encodeURIComponent(id);
+      return;
+    }
 
     currentCompletedJobId = card.id;
 
@@ -513,9 +537,43 @@
         footerHtml += '<button type="button" class="btn btn-accent" id="cjmAdvanceBtn"><i class="ti ti-check"></i>Mark Completed</button>';
       } else if (isStarting) {
         footerHtml += '<button type="button" class="btn btn-accent" id="cjmAdvanceBtn"><i class="ti ti-player-play"></i>Start Job</button>';
+      } else if (isCancelled) {
+        footerHtml += '<button type="button" class="btn" id="cjmRevertBtn" style="color:#d97706;border-color:#f59e0b;background:#fffbeb;font-weight:600;"><i class="ti ti-rotate-2"></i>Revert Job</button>';
       }
       footerHtml += '<button type="button" class="btn" onclick="window.SW.closeModal(\'completedJobModal\')">Close</button>';
       footerEl.innerHTML = footerHtml;
+
+      var revBtn = document.getElementById('cjmRevertBtn');
+      if (revBtn) {
+        revBtn.addEventListener('click', async function () {
+          revBtn.disabled = true;
+          var newStage = (card.started_at || card.started_at_at) ? 'inprogress' : 'assigned';
+          if (!confirm('Revert cancelled job #' + card.id + ' back to ' + (newStage === 'inprogress' ? 'In Progress' : 'Assigned') + '?')) {
+            revBtn.disabled = false;
+            return;
+          }
+          var cleanNote = (card.note || '').replace(/\[CANCELLED REASON\]\s*[^\n]*\n?/g, '').trim();
+          try {
+            var res = await fetch('/api/jobcards/' + card.id, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({ stage: newStage, note: cleanNote })
+            });
+            if (res.ok) {
+              window.SW.closeModal('completedJobModal');
+              window.SW.showToast('Job card #' + card.id + ' reverted');
+              await loadQueue();
+            } else {
+              var err = await res.json().catch(function () { return {}; });
+              alert(err.message || 'Failed to revert job.');
+              revBtn.disabled = false;
+            }
+          } catch (e) {
+            console.error(e);
+            revBtn.disabled = false;
+          }
+        });
+      }
 
       var advBtn = document.getElementById('cjmAdvanceBtn');
       if (advBtn) {
@@ -558,6 +616,10 @@
     if (card.started_at_at) {
       var fromTimestamp = new Date(card.started_at_at);
       if (!isNaN(fromTimestamp.getTime())) return fromTimestamp;
+    }
+    if (card.created_at) {
+      var fromCreated = new Date(card.created_at);
+      if (!isNaN(fromCreated.getTime())) return fromCreated;
     }
     if (card.started_at) {
       var parts = String(card.started_at).split(':');
@@ -829,10 +891,10 @@
         return;
       }
 
-      // Bay card "View Job Card": go to the Job Cards page, which opens this card (/jobcards?id=…)
+      // Bay card "View Job Card": open job card directly in modal
       var viewJobBtn = e.target.closest('[data-view-job]');
       if (viewJobBtn) {
-        window.location.href = '/jobcards?id=' + encodeURIComponent(viewJobBtn.getAttribute('data-view-job'));
+        openCompletedJobModal(viewJobBtn.getAttribute('data-view-job'));
         return;
       }
 

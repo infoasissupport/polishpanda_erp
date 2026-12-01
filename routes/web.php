@@ -176,7 +176,19 @@ Route::prefix('api')->group(function () {
 // Found only by the estimate's random share token, never by lead id.
 Route::get('/estimate/{token}', function ($token) {
     abort_unless(is_string($token) && strlen($token) >= 32, 404);
-    $lead = \App\Models\Lead::where('estimate->share_token', $token)->first();
+    $lead = null;
+    try {
+        $lead = \App\Models\Lead::where('estimate->share_token', $token)->first();
+    } catch (\Throwable $e) {
+        $lead = null;
+    }
+    if (!$lead) {
+        $escapedToken = addcslashes($token, '\\%_');
+        $lead = \App\Models\Lead::whereNotNull('estimate')
+            ->where('estimate', 'like', '%' . $escapedToken . '%')
+            ->get()
+            ->first(fn ($l) => is_array($l->estimate) && ($l->estimate['share_token'] ?? null) === $token);
+    }
     abort_unless($lead && is_array($lead->estimate), 404);
 
     $settings = \App\Models\CompanySetting::where('user_id', $lead->user_id)->first();

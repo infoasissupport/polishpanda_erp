@@ -970,6 +970,7 @@ FILES:
             'estimate.items.*.type' => 'nullable|string|max:20',
             'estimate.items.*.price' => 'nullable|numeric|min:0',
             'estimate.items.*.quantity' => 'nullable|numeric|min:0.01',
+            'estimate.items.*.discount' => 'nullable|numeric|min:0',
             'estimate.items.*.hsn' => 'nullable|string|max:50',
             'estimate.items.*.unit' => 'nullable|string|max:20',
             'estimate.items.*.gst_rate' => 'nullable|numeric|min:0|max:100',
@@ -980,17 +981,27 @@ FILES:
 
         if (array_key_exists('estimate', $validated) && is_array($validated['estimate'])) {
             // Totals are worked out here so the saved estimate and Est. Value always agree
-            $items = array_values(array_map(fn ($it) => [
-                'name' => trim($it['name']),
-                'type' => $it['type'] ?? 'custom',
-                'price' => round((float) ($it['price'] ?? 0), 2),
-                'quantity' => round((float) ($it['quantity'] ?? 1), 2) ?: 1,
-                'hsn' => trim((string) ($it['hsn'] ?? '')) ?: null,
-                'unit' => trim((string) ($it['unit'] ?? '')) ?: 'Nos',
-                'gst_rate' => round((float) ($it['gst_rate'] ?? 0), 2), // price is GST-inclusive at this rate
-            ], $validated['estimate']['items'] ?? []));
+            $items = array_values(array_map(function ($it) {
+                $price = round((float) ($it['price'] ?? 0), 2);
+                $qty = round((float) ($it['quantity'] ?? 1), 2) ?: 1;
+                $gross = round($price * $qty, 2);
+                $disc = min($gross, max(0, round((float) ($it['discount'] ?? 0), 2)));
+                return [
+                    'name' => trim($it['name']),
+                    'type' => $it['type'] ?? 'custom',
+                    'price' => $price,
+                    'quantity' => $qty,
+                    'discount' => $disc,
+                    'hsn' => trim((string) ($it['hsn'] ?? '')) ?: null,
+                    'unit' => trim((string) ($it['unit'] ?? '')) ?: 'Nos',
+                    'gst_rate' => round((float) ($it['gst_rate'] ?? 0), 2), // price is GST-inclusive at this rate
+                ];
+            }, $validated['estimate']['items'] ?? []));
             $subtotal = round(array_sum(array_map(fn ($it) => $it['price'] * $it['quantity'], $items)), 2);
-            $discount = min($subtotal, round((float) ($validated['estimate']['discount'] ?? 0), 2));
+            $itemDiscountTotal = round(array_sum(array_map(fn ($it) => $it['discount'], $items)), 2);
+            $discount = $itemDiscountTotal > 0
+                ? min($subtotal, $itemDiscountTotal)
+                : min($subtotal, max(0, round((float) ($validated['estimate']['discount'] ?? 0), 2)));
             $validated['estimate'] = [
                 // e.g. PP-EST-26-27-12: financial year (Apr–Mar) + lead number; kept once assigned
                 'number' => $lead->estimate['number'] ?? ('PP-EST-' . (now()->month >= 4 ? now()->format('y') . '-' . now()->addYear()->format('y') : now()->subYear()->format('y') . '-' . now()->format('y')) . '-' . $lead->id),
@@ -1090,33 +1101,51 @@ FILES:
      */
     public function getLeadFollowUpsOverview(Request $request)
     {
-        $userId = $this->currentUserId();
-        $leadsQuery = Lead::where('user_id', $userId)->with(['customer', 'followUps']);
-        $leadsQuery = $this->applyBranchFilter($leadsQuery, $request);
-        if ($request->filled('category') && $request->input('category') !== 'all') {
-            $leadsQuery->where('category', $request->input('category'));
+        try {
+            $userId = $this->currentUserId();
+            $leadsQuery = Lead::where('user_id', $userId)->with(['customer', 'followUps']);
+            $leadsQuery = $this->applyBranchFilter($leadsQuery, $request);
+            if ($request->filled('category') && $request->input('category') !== 'all') {
+                $leadsQuery->where('category', $request->input('category'));
+            }
+            $leads = $leadsQuery->get();
+
+            $scheduled = $leads
+                ->filter(fn ($lead) => !empty($lead->follow_up_date) && !in_array($lead->status, ['converted', 'lost']))
+                ->sortBy(function ($lead) {
+                    if (empty($lead->follow_up_date)) return '';
+                    if ($lead->follow_up_date instanceof \DateTimeInterface) {
+                        return $lead->follow_up_date->format('Y-m-d');
+                    }
+                    return substr((string) $lead->follow_up_date, 0, 10);
+                })
+                ->values();
+
+            $completed = collect();
+            if (Schema::hasTable('lead_follow_ups')) {
+                $completed = LeadFollowUp::whereIn('lead_id', $leads->pluck('id'))
+                    ->where('interaction_type', 'Follow-up Completed')
+                    ->orderBy('created_at', 'desc')
+                    ->get()
+                    ->map(function ($log) use ($leads) {
+                        $log->setAttribute('lead', $leads->firstWhere('id', $log->lead_id));
+                        return $log;
+                    })
+                    ->values();
+            }
+
+            return response()->json([
+                'scheduled' => $scheduled,
+                'completed' => $completed,
+            ]);
+        } catch (\Throwable $e) {
+            \Log::error('getLeadFollowUpsOverview error: ' . $e->getMessage());
+            return response()->json([
+                'scheduled' => [],
+                'completed' => [],
+                'error' => $e->getMessage(),
+            ], 200);
         }
-        $leads = $leadsQuery->get();
-
-        $scheduled = $leads
-            ->filter(fn ($lead) => !empty($lead->follow_up_date) && !in_array($lead->status, ['converted', 'lost']))
-            ->sortBy(fn ($lead) => $lead->follow_up_date->format('Y-m-d'))
-            ->values();
-
-        $completed = LeadFollowUp::whereIn('lead_id', $leads->pluck('id'))
-            ->where('interaction_type', 'Follow-up Completed')
-            ->orderBy('created_at', 'desc')
-            ->get()
-            ->map(function ($log) use ($leads) {
-                $log->setAttribute('lead', $leads->firstWhere('id', $log->lead_id));
-                return $log;
-            })
-            ->values();
-
-        return response()->json([
-            'scheduled' => $scheduled,
-            'completed' => $completed,
-        ]);
     }
 
     /**
@@ -1133,7 +1162,15 @@ FILES:
             'next_follow_up_date' => 'nullable|date',
         ]);
 
-        $dueLabel = $lead->follow_up_date ? $lead->follow_up_date->format('d M Y') : null;
+        $dueLabel = null;
+        if ($lead->follow_up_date) {
+            if ($lead->follow_up_date instanceof \DateTimeInterface) {
+                $dueLabel = $lead->follow_up_date->format('d M Y');
+            } else {
+                $ts = strtotime((string) $lead->follow_up_date);
+                $dueLabel = $ts ? date('d M Y', $ts) : (string) $lead->follow_up_date;
+            }
+        }
         $notes = trim($validated['notes'] ?? '');
         if ($notes === '') {
             $notes = 'Follow-up completed' . ($dueLabel ? ' (was due ' . $dueLabel . ')' : '');
@@ -2249,7 +2286,7 @@ FILES:
             'staff' => $validated['staff'],
             'bay' => $validated['bay'] ?? '',
             'stage' => 'assigned',
-            'started_at' => now()->format('H:i'),
+            'started_at' => now()->setTimezone('Asia/Kolkata')->format('H:i'),
             'checklist' => $checklist,
             'note' => $validated['note'] ?? '',
             'photos' => 0,
@@ -2364,6 +2401,17 @@ FILES:
                 $validated['completed_at_at'] = $card->created_at->copy()->addMinutes(45);
             } else {
                 $validated['completed_at_at'] = now();
+            }
+        } elseif (in_array($validated['stage'] ?? null, ['assigned', 'inprogress']) && Schema::hasColumn('job_cards', 'completed_at_at')) {
+            $validated['completed_at_at'] = null;
+        }
+
+        if ($newStage === 'inprogress' && $card->stage === 'assigned') {
+            if (!$card->created_at || !$card->created_at->isBefore(today())) {
+                $validated['started_at'] = now()->setTimezone('Asia/Kolkata')->format('H:i');
+                if (Schema::hasColumn('job_cards', 'started_at_at')) {
+                    $validated['started_at_at'] = now();
+                }
             }
         }
 

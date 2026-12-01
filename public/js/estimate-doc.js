@@ -60,14 +60,17 @@
     return /^(https?:|data:|\/)/.test(path) ? path : '/' + path;
   }
 
-  // Line maths: the entered price includes GST, so taxable = price / (1 + rate)
+  // Line maths: the entered price includes GST, so taxable = net amount / (1 + rate)
   function estLine(it) {
     var qty = Number(it.quantity) || 0;
     var rate = Number(it.gst_rate) || 0;
-    var amount = estRound((Number(it.price) || 0) * qty);
+    var gross = estRound((Number(it.price) || 0) * qty);
+    var discount = Math.min(gross, Math.max(0, estRound(Number(it.discount) || 0)));
+    var amount = estRound(gross - discount);
     var taxable = rate > 0 ? estRound(amount / (1 + rate / 100)) : amount;
-    var unitTaxable = qty ? taxable / qty : 0;
-    return { qty: qty, rate: rate, amount: amount, taxable: taxable, gst: estRound(amount - taxable), unitTaxable: unitTaxable };
+    var grossTaxable = rate > 0 ? estRound(gross / (1 + rate / 100)) : gross;
+    var unitTaxable = qty ? grossTaxable / qty : 0;
+    return { qty: qty, rate: rate, gross: gross, discount: discount, amount: amount, taxable: taxable, gst: estRound(amount - taxable), unitTaxable: unitTaxable };
   }
 
   // The estimate document (preview + print), laid out like the shop's GST estimate sample
@@ -81,14 +84,18 @@
     var state = estState(s.company_gstin);
     var items = e.items || [];
     var lines = items.map(estLine);
-    var totalQty = 0, totalGst = 0, totalAmount = 0;
-    lines.forEach(function (l) { totalQty += l.qty; totalGst += l.gst; totalAmount += l.amount; });
+    var totalQty = 0, totalDiscount = 0, totalGst = 0, totalAmount = 0;
+    lines.forEach(function (l) { totalQty += l.qty; totalDiscount += l.discount; totalGst += l.gst; totalAmount += l.amount; });
+    totalDiscount = estRound(totalDiscount);
+    var showDiscCol = totalDiscount > 0;
+    var summaryDiscount = totalDiscount > 0 ? totalDiscount : Math.max(0, estRound(Number(e.discount) || 0));
 
     var itemRows = items.map(function (it, i) {
       var l = lines[i];
       return '<tr><td>' + (i + 1) + '</td><td>' + escapeHtml(it.name) + '</td><td>' + escapeHtml(it.hsn || '') + '</td>' +
         '<td class="r">' + l.qty + '</td><td class="r">' + escapeHtml(it.unit || 'Nos') + '</td>' +
         '<td class="r">' + estMoney(l.unitTaxable) + '</td>' +
+        (showDiscCol ? '<td class="r">' + (l.discount > 0 ? estMoney(l.discount) : '—') + '</td>' : '') +
         '<td class="r">' + estMoney(l.gst) + ' (' + estRound(l.rate).toFixed(1) + '%)</td>' +
         '<td class="r">' + estMoney(l.amount) + '</td></tr>';
     }).join('');
@@ -146,14 +153,15 @@
         (contact ? '<div>Contact No.: ' + escapeHtml(contact) + '</div>' : '') + '</td></tr></table>' +
       // items
       '<table class="items"><thead><tr><th style="width:4%">#</th><th>Item name</th><th>HSN/ SAC</th><th class="r">Quantity</th><th class="r">Unit</th>' +
-        '<th class="r">Price/ unit</th><th class="r">GST</th><th class="r">Amount</th></tr></thead><tbody>' + itemRows +
+        '<th class="r">Price/ unit</th>' + (showDiscCol ? '<th class="r">Discount</th>' : '') + '<th class="r">GST</th><th class="r">Amount</th></tr></thead><tbody>' + itemRows +
         '<tr class="tot"><td></td><td>Total</td><td></td><td class="r">' + estRound(totalQty) + '</td><td></td><td></td>' +
+        (showDiscCol ? '<td class="r">' + estMoney(totalDiscount) + '</td>' : '') +
         '<td class="r">' + estMoney(totalGst) + '</td><td class="r">' + estMoney(totalAmount) + '</td></tr></tbody></table>' +
       // words + amounts
       '<table><tr><td style="width:50%"><div>Estimate Amount In Words</div><p style="margin:8px 0 0"><b>' + estWords(e.total) + '</b></p></td>' +
         '<td rowspan="2" style="width:50%;padding:0"><table style="height:100%"><tr><td style="border:0;border-bottom:1px solid #777"><b>Amounts:</b>' +
           '<div style="display:flex;justify-content:space-between;margin-top:8px"><span>Sub Total</span><span>' + estMoney(e.subtotal) + '</span></div>' +
-          (e.discount > 0 ? '<div style="display:flex;justify-content:space-between;margin-top:6px"><span>Discount</span><span>- ' + estMoney(e.discount) + '</span></div>' : '') +
+          (summaryDiscount > 0 ? '<div style="display:flex;justify-content:space-between;margin-top:6px"><span>Discount</span><span>- ' + estMoney(summaryDiscount) + '</span></div>' : '') +
         '</td></tr><tr><td style="border:0"><div style="display:flex;justify-content:space-between"><b>Total</b><b>' + estMoney(e.total) + '</b></div></td></tr></table></td></tr>' +
         '<tr><td><div>Description</div><p style="margin:8px 0 0"><b>' + (e.notes ? escapeHtml(e.notes).replace(/\n/g, '<br>') : '—') + '</b></p></td></tr></table>' +
       // HSN tax summary
