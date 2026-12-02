@@ -977,46 +977,124 @@ FILES:
             'estimate.discount' => 'nullable|numeric|min:0',
             'estimate.notes' => 'nullable|string',
             'estimate.valid_until' => 'nullable|date',
+            'estimate.active_index' => 'nullable|integer|min:0',
+            'estimate.estimates' => 'nullable|array',
+            'estimate.estimates.*.number' => 'nullable|string|max:100',
+            'estimate.estimates.*.date' => 'nullable|date',
+            'estimate.estimates.*.share_token' => 'nullable|string|max:100',
+            'estimate.estimates.*.items' => 'nullable|array',
+            'estimate.estimates.*.items.*.name' => 'required_with:estimate.estimates.*.items|string|max:255',
+            'estimate.estimates.*.items.*.type' => 'nullable|string|max:20',
+            'estimate.estimates.*.items.*.price' => 'nullable|numeric|min:0',
+            'estimate.estimates.*.items.*.quantity' => 'nullable|numeric|min:0.01',
+            'estimate.estimates.*.items.*.discount' => 'nullable|numeric|min:0',
+            'estimate.estimates.*.items.*.hsn' => 'nullable|string|max:50',
+            'estimate.estimates.*.items.*.unit' => 'nullable|string|max:20',
+            'estimate.estimates.*.items.*.gst_rate' => 'nullable|numeric|min:0|max:100',
+            'estimate.estimates.*.discount' => 'nullable|numeric|min:0',
+            'estimate.estimates.*.notes' => 'nullable|string',
+            'estimate.estimates.*.valid_until' => 'nullable|date',
         ]);
 
         if (array_key_exists('estimate', $validated) && is_array($validated['estimate'])) {
-            // Totals are worked out here so the saved estimate and Est. Value always agree
-            $items = array_values(array_map(function ($it) {
-                $price = round((float) ($it['price'] ?? 0), 2);
-                $qty = round((float) ($it['quantity'] ?? 1), 2) ?: 1;
-                $gross = round($price * $qty, 2);
-                $disc = min($gross, max(0, round((float) ($it['discount'] ?? 0), 2)));
-                return [
-                    'name' => trim($it['name']),
-                    'type' => $it['type'] ?? 'custom',
-                    'price' => $price,
-                    'quantity' => $qty,
-                    'discount' => $disc,
-                    'hsn' => trim((string) ($it['hsn'] ?? '')) ?: null,
-                    'unit' => trim((string) ($it['unit'] ?? '')) ?: 'Nos',
-                    'gst_rate' => round((float) ($it['gst_rate'] ?? 0), 2), // price is GST-inclusive at this rate
+            // Collect existing estimates on this lead so share_token & number are never overwritten or forged
+            $prevRoot = is_array($lead->estimate) ? $lead->estimate : [];
+            $prevList = [];
+            if (!empty($prevRoot['estimates']) && is_array($prevRoot['estimates'])) {
+                $prevList = $prevRoot['estimates'];
+            } elseif (!empty($prevRoot['number']) || !empty($prevRoot['items'])) {
+                $prevList = [$prevRoot];
+            }
+            $prevByToken = [];
+            foreach ($prevList as $pe) {
+                if (is_array($pe) && !empty($pe['share_token'])) {
+                    $prevByToken[$pe['share_token']] = $pe;
+                }
+            }
+
+            $fy = now()->month >= 4
+                ? now()->format('y') . '-' . now()->addYear()->format('y')
+                : now()->subYear()->format('y') . '-' . now()->format('y');
+            $baseNumber = 'PP-EST-' . $fy . '-' . $lead->id;
+
+            $rawList = (!empty($validated['estimate']['estimates']) && is_array($validated['estimate']['estimates']))
+                ? array_values($validated['estimate']['estimates'])
+                : [$validated['estimate']];
+
+            $usedNumbers = [];
+            $normalizedList = [];
+            foreach ($rawList as $idx => $rawEst) {
+                $matchedPrev = null;
+                if (!empty($rawEst['share_token']) && isset($prevByToken[$rawEst['share_token']])) {
+                    $matchedPrev = $prevByToken[$rawEst['share_token']];
+                } elseif (empty($validated['estimate']['estimates']) && isset($prevList[0])) {
+                    $matchedPrev = $prevList[0];
+                } elseif (!empty($rawEst['number'])) {
+                    foreach ($prevList as $pe) {
+                        if (is_array($pe) && ($pe['number'] ?? null) === $rawEst['number']) {
+                            $matchedPrev = $pe;
+                            break;
+                        }
+                    }
+                }
+
+                $items = array_values(array_map(function ($it) {
+                    $price = round((float) ($it['price'] ?? 0), 2);
+                    $qty = round((float) ($it['quantity'] ?? 1), 2) ?: 1;
+                    $gross = round($price * $qty, 2);
+                    $disc = min($gross, max(0, round((float) ($it['discount'] ?? 0), 2)));
+                    return [
+                        'name' => trim($it['name']),
+                        'type' => $it['type'] ?? 'custom',
+                        'price' => $price,
+                        'quantity' => $qty,
+                        'discount' => $disc,
+                        'hsn' => trim((string) ($it['hsn'] ?? '')) ?: null,
+                        'unit' => trim((string) ($it['unit'] ?? '')) ?: 'Nos',
+                        'gst_rate' => round((float) ($it['gst_rate'] ?? 0), 2), // price is GST-inclusive at this rate
+                    ];
+                }, $rawEst['items'] ?? []));
+                $subtotal = round(array_sum(array_map(fn ($it) => $it['price'] * $it['quantity'], $items)), 2);
+                $itemDiscountTotal = round(array_sum(array_map(fn ($it) => $it['discount'], $items)), 2);
+                $discount = $itemDiscountTotal > 0
+                    ? min($subtotal, $itemDiscountTotal)
+                    : min($subtotal, max(0, round((float) ($rawEst['discount'] ?? 0), 2)));
+
+                $estNumber = $matchedPrev['number'] ?? null;
+                if (!$estNumber || in_array($estNumber, $usedNumbers, true)) {
+                    $estNumber = $baseNumber;
+                    $suffix = 2;
+                    while (in_array($estNumber, $usedNumbers, true)) {
+                        $estNumber = $baseNumber . '-' . $suffix;
+                        $suffix++;
+                    }
+                }
+                $usedNumbers[] = $estNumber;
+
+                $normalizedList[] = [
+                    'number' => $estNumber,
+                    'date' => $matchedPrev['date'] ?? now()->toDateString(),
+                    'share_token' => $matchedPrev['share_token'] ?? Str::random(40),
+                    'items' => $items,
+                    'subtotal' => $subtotal,
+                    'discount' => $discount,
+                    'total' => round($subtotal - $discount, 2),
+                    'notes' => $rawEst['notes'] ?? null,
+                    'valid_until' => $rawEst['valid_until'] ?? null,
+                    'updated_at' => now()->toIso8601String(),
                 ];
-            }, $validated['estimate']['items'] ?? []));
-            $subtotal = round(array_sum(array_map(fn ($it) => $it['price'] * $it['quantity'], $items)), 2);
-            $itemDiscountTotal = round(array_sum(array_map(fn ($it) => $it['discount'], $items)), 2);
-            $discount = $itemDiscountTotal > 0
-                ? min($subtotal, $itemDiscountTotal)
-                : min($subtotal, max(0, round((float) ($validated['estimate']['discount'] ?? 0), 2)));
-            $validated['estimate'] = [
-                // e.g. PP-EST-26-27-12: financial year (Apr–Mar) + lead number; kept once assigned
-                'number' => $lead->estimate['number'] ?? ('PP-EST-' . (now()->month >= 4 ? now()->format('y') . '-' . now()->addYear()->format('y') : now()->subYear()->format('y') . '-' . now()->format('y')) . '-' . $lead->id),
-                'date' => $lead->estimate['date'] ?? now()->toDateString(),
-                // random key for the customer's estimate link (/estimate/{token}) sent on WhatsApp
-                'share_token' => $lead->estimate['share_token'] ?? Str::random(40),
-                'items' => $items,
-                'subtotal' => $subtotal,
-                'discount' => $discount,
-                'total' => round($subtotal - $discount, 2),
-                'notes' => $validated['estimate']['notes'] ?? null,
-                'valid_until' => $validated['estimate']['valid_until'] ?? null,
-                'updated_at' => now()->toIso8601String(),
-            ];
-            $validated['estimated_value'] = $validated['estimate']['total'];
+            }
+
+            $activeIndex = (int) ($validated['estimate']['active_index'] ?? 0);
+            if ($activeIndex < 0 || $activeIndex >= count($normalizedList)) {
+                $activeIndex = 0;
+            }
+            $activeEst = $normalizedList[$activeIndex];
+            $validated['estimate'] = array_merge($activeEst, [
+                'active_index' => $activeIndex,
+                'estimates' => $normalizedList,
+            ]);
+            $validated['estimated_value'] = $activeEst['total'];
         }
 
         $lead->update($validated);

@@ -585,6 +585,10 @@
       <button type="button" class="icon-btn" onclick="window.SW.closeModal('estimateModal')" aria-label="Close modal"><i class="ti ti-x"></i></button>
     </div>
     <form id="estimateForm">
+      <div class="est-doc-tabs-bar">
+        <div class="est-doc-tabs" id="estDocTabs" role="tablist" aria-label="Customer estimations"></div>
+        <button type="button" class="est-doc-add" id="estNewDocBtn"><i class="ti ti-plus"></i>New Estimate</button>
+      </div>
       <div class="est-tabs" role="tablist">
         <button type="button" class="est-tab active" data-est-tab="edit"><i class="ti ti-edit"></i>Edit</button>
         <button type="button" class="est-tab" data-est-tab="preview"><i class="ti ti-eye"></i>Preview</button>
