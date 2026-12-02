@@ -1071,9 +1071,14 @@ FILES:
                 }
                 $usedNumbers[] = $estNumber;
 
+                $createdDate = $matchedPrev['date']
+                    ?? (!empty($matchedPrev['updated_at'])
+                        ? \Carbon\Carbon::parse($matchedPrev['updated_at'])->setTimezone('Asia/Kolkata')->toDateString()
+                        : now()->setTimezone('Asia/Kolkata')->toDateString());
+
                 $normalizedList[] = [
                     'number' => $estNumber,
-                    'date' => $matchedPrev['date'] ?? now()->toDateString(),
+                    'date' => $createdDate,
                     'share_token' => $matchedPrev['share_token'] ?? Str::random(40),
                     'items' => $items,
                     'subtotal' => $subtotal,
