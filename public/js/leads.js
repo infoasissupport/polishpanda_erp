@@ -1930,7 +1930,8 @@
   // amount in words, description, amounts, HSN-wise CGST/SGST summary and signatory.
   var estForm = document.getElementById('estimateForm');
   var estItemsEl = document.getElementById('estItems');
-  var EST = { lead: null, items: [], products: null, settings: null };
+  var estDocTabsEl = document.getElementById('estDocTabs');
+  var EST = { lead: null, estimates: [], activeIndex: 0, items: [], products: null, settings: null };
 
   // Document layout + GST maths live in estimate-doc.js (shared with the customer estimate page)
   var ED = window.EstimateDoc;
@@ -1969,6 +1970,12 @@
       discEl.textContent = t.discount > 0 ? '- ' + estMoneyShort(t.discount) : estMoneyShort(0);
     }
     document.getElementById('estTotal').textContent = estMoneyShort(t.total);
+    if (estDocTabsEl) {
+      var activeBadge = estDocTabsEl.querySelector('.est-doc-tab.active .est-doc-tab-amt');
+      if (activeBadge) {
+        activeBadge.textContent = EST.items.length ? estMoneyShort(t.total) : 'Draft';
+      }
+    }
   }
 
   function estRenderItems() {
@@ -2060,21 +2067,28 @@
     if (pane && pane.style.display !== 'none') estFitPreview(document.getElementById('estPreviewFrame'));
   });
 
-  async function openEstimateModal(lead) {
-    if (!lead || !estForm) return;
-    EST.lead = lead;
-    var saved = lead.estimate || null;
-    document.getElementById('estNumber').textContent = saved && saved.number ? saved.number : '';
-    document.getElementById('estLeadLine').textContent = [lead.name, formatPhone(lead.phone), [lead.vehicle, lead.vehicle_plate].filter(Boolean).join(' · ')].filter(Boolean).join('  ·  ');
-    document.getElementById('estNotes').value = saved && saved.notes ? saved.notes : '';
-    document.getElementById('estValidUntil').value = saved && saved.valid_until ? String(saved.valid_until).slice(0, 10) : estInDays(7);
-    document.getElementById('estSavedInfo').textContent = saved && saved.updated_at ? 'Last saved ' + estDay(saved.updated_at) : 'Not saved yet';
+  function estBlankDoc() {
+    return {
+      number: null,
+      date: estInDays(0),
+      share_token: null,
+      items: [],
+      discount: 0,
+      subtotal: 0,
+      total: 0,
+      notes: '',
+      valid_until: estInDays(7),
+      updated_at: null
+    };
+  }
 
-    await Promise.all([estLoadSettings(), estLoadPickers()]);
-    if (saved && Array.isArray(saved.items) && saved.items.length) {
+  function estNormalizeDoc(saved) {
+    if (!saved || typeof saved !== 'object') return estBlankDoc();
+    var items = [];
+    if (Array.isArray(saved.items) && saved.items.length) {
       var hasItemDiscounts = saved.items.some(function (it) { return (Number(it.discount) || 0) > 0; });
       var legacyRemaining = !hasItemDiscounts ? Math.max(0, Number(saved.discount) || 0) : 0;
-      EST.items = saved.items.map(function (it) {
+      items = saved.items.map(function (it) {
         var price = Number(it.price) || 0;
         var qty = Number(it.quantity) || 1;
         var disc = Number(it.discount) || 0;
@@ -2086,46 +2100,177 @@
         return { name: it.name, type: it.type || 'custom', price: price, quantity: qty, discount: disc,
           hsn: it.hsn || '', unit: it.unit || 'Nos', gst_rate: it.gst_rate != null ? Number(it.gst_rate) : estCompanyRate() };
       });
+    }
+    var t = estTotals(items);
+    return {
+      number: saved.number || null,
+      date: saved.date || estInDays(0),
+      share_token: saved.share_token || null,
+      items: items,
+      discount: t.discount,
+      subtotal: t.subtotal,
+      total: t.total,
+      notes: saved.notes ? String(saved.notes) : '',
+      valid_until: saved.valid_until ? String(saved.valid_until).slice(0, 10) : estInDays(7),
+      updated_at: saved.updated_at || null
+    };
+  }
+
+  function estSyncActive() {
+    var doc = EST.estimates[EST.activeIndex];
+    if (!doc) return;
+    var t = estTotals(EST.items);
+    doc.items = EST.items;
+    doc.subtotal = t.subtotal;
+    doc.discount = t.discount;
+    doc.total = t.total;
+    doc.notes = document.getElementById('estNotes').value.trim();
+    doc.valid_until = document.getElementById('estValidUntil').value || '';
+  }
+
+  function estRenderDocTabs() {
+    if (!estDocTabsEl) return;
+    estDocTabsEl.innerHTML = EST.estimates.map(function (doc, idx) {
+      var active = idx === EST.activeIndex;
+      var t = estTotals(doc.items);
+      var label = doc.number ? doc.number : ('Est #' + (idx + 1));
+      var amtBadge = doc.items && doc.items.length ? estMoneyShort(t.total) : 'Draft';
+      return '<button type="button" class="est-doc-tab' + (active ? ' active' : '') + '" data-doc-index="' + idx + '" role="tab" aria-selected="' + active + '">' +
+        '<span>' + escapeHtml(label) + '</span>' +
+        '<span class="est-doc-tab-amt">' + escapeHtml(amtBadge) + '</span>' +
+        (EST.estimates.length > 1
+          ? '<span class="est-doc-tab-del" data-doc-del="' + idx + '" title="Remove estimation" aria-label="Remove estimation">&times;</span>'
+          : '') +
+      '</button>';
+    }).join('');
+  }
+
+  function estLoadActiveIntoForm() {
+    var doc = EST.estimates[EST.activeIndex];
+    if (!doc) return;
+    EST.items = doc.items || [];
+    document.getElementById('estNumber').textContent = doc.number ? doc.number : '';
+    document.getElementById('estNotes').value = doc.notes || '';
+    document.getElementById('estValidUntil').value = doc.valid_until ? String(doc.valid_until).slice(0, 10) : estInDays(7);
+    document.getElementById('estSavedInfo').textContent = doc.updated_at ? 'Last saved ' + estDay(doc.updated_at) : 'Not saved yet';
+    estRenderItems();
+    estRenderDocTabs();
+    var previewPane = document.getElementById('estPreviewPane');
+    if (previewPane && previewPane.style.display !== 'none') {
+      estShowTab('preview');
+    }
+  }
+
+  function estSwitchDoc(idx) {
+    if (idx < 0 || idx >= EST.estimates.length || idx === EST.activeIndex) return;
+    estSyncActive();
+    EST.activeIndex = idx;
+    estLoadActiveIntoForm();
+  }
+
+  async function openEstimateModal(lead) {
+    if (!lead || !estForm) return;
+    EST.lead = lead;
+    document.getElementById('estLeadLine').textContent = [lead.name, formatPhone(lead.phone), [lead.vehicle, lead.vehicle_plate].filter(Boolean).join(' · ')].filter(Boolean).join('  ·  ');
+
+    await Promise.all([estLoadSettings(), estLoadPickers()]);
+
+    var saved = lead.estimate || null;
+    if (saved && Array.isArray(saved.estimates) && saved.estimates.length) {
+      EST.estimates = saved.estimates.map(estNormalizeDoc);
+      var idx = Number(saved.active_index);
+      EST.activeIndex = (idx >= 0 && idx < EST.estimates.length) ? idx : 0;
+    } else if (saved && Array.isArray(saved.items) && saved.items.length) {
+      EST.estimates = [estNormalizeDoc(saved)];
+      EST.activeIndex = 0;
     } else {
-      // start from the service the customer asked about
-      EST.items = [];
+      var first = estBlankDoc();
       if (lead.service_interested) {
         var svc = (SERVICES || []).find(function (s) { return s.name === lead.service_interested; });
-        EST.items.push(svc ? estServiceItem(svc) : { name: lead.service_interested, type: 'custom', price: Number(lead.estimated_value) || 0, quantity: 1, discount: 0, hsn: '', unit: 'Nos', gst_rate: estCompanyRate() });
+        first.items.push(svc ? estServiceItem(svc) : { name: lead.service_interested, type: 'custom', price: Number(lead.estimated_value) || 0, quantity: 1, discount: 0, hsn: '', unit: 'Nos', gst_rate: estCompanyRate() });
       }
+      EST.estimates = [first];
+      EST.activeIndex = 0;
     }
-    estRenderItems();
+
+    estLoadActiveIntoForm();
     estShowTab('edit');
     window.SW.openModal('estimateModal');
   }
 
-  function estCollect() {
-    var t = estTotals();
+  function estSerializeDoc(doc) {
+    var items = (doc.items || []).map(function (it) {
+      var l = estLine(it);
+      return { name: String(it.name || '').trim(), type: it.type, price: Number(it.price) || 0, quantity: Number(it.quantity) || 1,
+        discount: l.discount, hsn: String(it.hsn || '').trim(), unit: String(it.unit || '').trim() || 'Nos', gst_rate: Number(it.gst_rate) || 0 };
+    });
+    var t = estTotals(items);
     return {
-      items: EST.items.map(function (it) {
-        var l = estLine(it);
-        return { name: String(it.name || '').trim(), type: it.type, price: Number(it.price) || 0, quantity: Number(it.quantity) || 1,
-          discount: l.discount, hsn: String(it.hsn || '').trim(), unit: String(it.unit || '').trim() || 'Nos', gst_rate: Number(it.gst_rate) || 0 };
-      }),
+      number: doc.number || null,
+      date: doc.date || estInDays(0),
+      share_token: doc.share_token || null,
+      items: items,
       discount: t.discount,
-      notes: document.getElementById('estNotes').value.trim() || null,
-      valid_until: document.getElementById('estValidUntil').value || null
+      notes: doc.notes ? String(doc.notes).trim() : null,
+      valid_until: doc.valid_until || null
     };
+  }
+
+  function estCollect() {
+    estSyncActive();
+    return estSerializeDoc(EST.estimates[EST.activeIndex] || estBlankDoc());
   }
   // what the preview shows: the current (possibly unsaved) form, with the saved number/date if there is one
   function estDraft() {
     var c = estCollect();
     var t = estTotals();
-    var saved = (EST.lead && EST.lead.estimate) || {};
-    return Object.assign(c, { number: saved.number || 'Assigned on save', date: saved.date || estInDays(0), subtotal: t.subtotal, total: t.total });
+    var activeDoc = EST.estimates[EST.activeIndex] || {};
+    return Object.assign(c, { number: activeDoc.number || 'Assigned on save', date: activeDoc.date || estInDays(0), subtotal: t.subtotal, total: t.total });
   }
 
-  // Saves the estimate on the lead (also sets Est. Value, and status to Quote Sent while the lead is still open)
+  function estActiveSaved(lead) {
+    var saved = (lead && lead.estimate) || {};
+    if (Array.isArray(saved.estimates) && saved.estimates.length) {
+      var idx = (typeof saved.active_index === 'number' && saved.estimates[saved.active_index]) ? saved.active_index : EST.activeIndex;
+      return saved.estimates[idx] || saved.estimates[0] || saved;
+    }
+    return saved;
+  }
+
+  // Saves the estimate(s) on the lead (also sets Est. Value, and status to Quote Sent while the lead is still open)
   async function estSave() {
-    var est = estCollect();
-    if (!est.items.length) { alert('Add at least one item to the estimate.'); return null; }
-    if (est.items.some(function (it) { return !it.name; })) { alert('Every item needs a name.'); return null; }
-    var body = { estimate: est };
+    estSyncActive();
+    var activeDoc = EST.estimates[EST.activeIndex];
+    if (!activeDoc || !activeDoc.items.length) { alert('Add at least one item to the estimate.'); return null; }
+    if (activeDoc.items.some(function (it) { return !String(it.name || '').trim(); })) { alert('Every item needs a name.'); return null; }
+
+    var toSave = [];
+    var mappedActiveIndex = 0;
+    for (var i = 0; i < EST.estimates.length; i++) {
+      var d = EST.estimates[i];
+      // Skip untouched blank extra tabs unless it's the active tab (already checked above)
+      if (i !== EST.activeIndex && !d.share_token && (!d.items || !d.items.length)) continue;
+      if (!d.items || !d.items.length) {
+        estSwitchDoc(i);
+        alert('Add at least one item to Estimate #' + (i + 1) + ' or remove the tab.');
+        return null;
+      }
+      if (d.items.some(function (it) { return !String(it.name || '').trim(); })) {
+        estSwitchDoc(i);
+        alert('Every item needs a name.');
+        return null;
+      }
+      if (i === EST.activeIndex) mappedActiveIndex = toSave.length;
+      toSave.push(estSerializeDoc(d));
+    }
+
+    var activeSerialized = toSave[mappedActiveIndex] || estSerializeDoc(activeDoc);
+    var body = {
+      estimate: Object.assign({}, activeSerialized, {
+        active_index: mappedActiveIndex,
+        estimates: toSave
+      })
+    };
     if (['new', 'contacted', 'in_discussion'].indexOf(EST.lead.status || 'new') !== -1) body.status = 'quote_sent';
     var res = await fetch('/api/leads/' + EST.lead.id, {
       method: 'PUT',
@@ -2138,15 +2283,22 @@
     }
     var updated = await res.json();
     Object.assign(EST.lead, updated);
-    document.getElementById('estNumber').textContent = updated.estimate && updated.estimate.number ? updated.estimate.number : '';
+    if (updated.estimate && Array.isArray(updated.estimate.estimates) && updated.estimate.estimates.length) {
+      EST.estimates = updated.estimate.estimates.map(estNormalizeDoc);
+      EST.activeIndex = Math.min(mappedActiveIndex, EST.estimates.length - 1);
+    } else if (updated.estimate) {
+      EST.estimates = [estNormalizeDoc(updated.estimate)];
+      EST.activeIndex = 0;
+    }
+    estLoadActiveIntoForm();
     document.getElementById('estSavedInfo').textContent = 'Saved just now';
     loadLeads();
     return updated;
   }
 
   // Shop's estimate message; the estimate PDF goes as a link (wa.me links can only carry text)
-  function estWhatsappText(lead) {
-    var e = lead.estimate || {};
+  function estWhatsappText(lead, est) {
+    var e = est || estActiveSaved(lead) || {};
     var vehicle = [lead.vehicle, lead.vehicle_plate].filter(Boolean).join(' · ');
     var pdfLink = e.share_token ? window.location.origin + '/estimate/' + e.share_token : '';
     var lines = [
@@ -2171,6 +2323,38 @@
 
 
   if (estForm) {
+    if (estDocTabsEl) {
+      estDocTabsEl.addEventListener('click', function (e) {
+        var delBtn = e.target.closest('[data-doc-del]');
+        if (delBtn) {
+          e.stopPropagation();
+          var delIdx = Number(delBtn.getAttribute('data-doc-del'));
+          if (EST.estimates.length <= 1 || isNaN(delIdx)) return;
+          var targetDoc = EST.estimates[delIdx];
+          if (targetDoc && ((targetDoc.items && targetDoc.items.length) || targetDoc.share_token)) {
+            if (!confirm('Remove ' + (targetDoc.number || ('Est #' + (delIdx + 1))) + '?')) return;
+          }
+          estSyncActive();
+          EST.estimates.splice(delIdx, 1);
+          if (EST.activeIndex >= EST.estimates.length) EST.activeIndex = EST.estimates.length - 1;
+          else if (delIdx < EST.activeIndex) EST.activeIndex--;
+          estLoadActiveIntoForm();
+          return;
+        }
+        var tabBtn = e.target.closest('[data-doc-index]');
+        if (tabBtn) estSwitchDoc(Number(tabBtn.getAttribute('data-doc-index')));
+      });
+    }
+    var newDocBtn = document.getElementById('estNewDocBtn');
+    if (newDocBtn) {
+      newDocBtn.addEventListener('click', function () {
+        estSyncActive();
+        EST.estimates.push(estBlankDoc());
+        EST.activeIndex = EST.estimates.length - 1;
+        estLoadActiveIntoForm();
+        estShowTab('edit');
+      });
+    }
     document.querySelectorAll('#estimateModal .est-tab').forEach(function (b) {
       b.addEventListener('click', function () { estShowTab(b.getAttribute('data-est-tab')); });
     });
@@ -2251,15 +2435,17 @@
       if (!EST.lead || !EST.lead.phone) { alert('This lead has no phone number.'); return; }
       estRun(this, async function (lead, win) {
         var settings = await estLoadSettings();
-        win.location.href = 'https://wa.me/' + cleanPhoneForWhatsApp(lead.phone) + '?text=' + encodeURIComponent(estWhatsappText(lead));
+        var activeEst = estActiveSaved(lead);
+        win.location.href = 'https://wa.me/' + cleanPhoneForWhatsApp(lead.phone) + '?text=' + encodeURIComponent(estWhatsappText(lead, activeEst));
         if (window.SW.showToast) window.SW.showToast('Estimate saved — opening WhatsApp');
       });
     });
     document.getElementById('estPrintBtn').addEventListener('click', function () {
       estRun(this, async function (lead, win) {
         var settings = await estLoadSettings();
+        var activeEst = estActiveSaved(lead);
         win.document.open();
-        win.document.write(estDocHtml(lead, lead.estimate, settings, true));
+        win.document.write(estDocHtml(lead, activeEst, settings, true));
         win.document.close();
       });
     });

@@ -187,9 +187,34 @@ Route::get('/estimate/{token}', function ($token) {
         $lead = \App\Models\Lead::whereNotNull('estimate')
             ->where('estimate', 'like', '%' . $escapedToken . '%')
             ->get()
-            ->first(fn ($l) => is_array($l->estimate) && ($l->estimate['share_token'] ?? null) === $token);
+            ->first(function ($l) use ($token) {
+                if (!is_array($l->estimate)) {
+                    return false;
+                }
+                if (($l->estimate['share_token'] ?? null) === $token) {
+                    return true;
+                }
+                foreach (($l->estimate['estimates'] ?? []) as $est) {
+                    if (is_array($est) && ($est['share_token'] ?? null) === $token) {
+                        return true;
+                    }
+                }
+                return false;
+            });
     }
     abort_unless($lead && is_array($lead->estimate), 404);
+
+    $matchedEstimate = null;
+    foreach (($lead->estimate['estimates'] ?? []) as $est) {
+        if (is_array($est) && ($est['share_token'] ?? null) === $token) {
+            $matchedEstimate = $est;
+            break;
+        }
+    }
+    if (!$matchedEstimate && ($lead->estimate['share_token'] ?? null) === $token) {
+        $matchedEstimate = $lead->estimate;
+    }
+    abort_unless(is_array($matchedEstimate), 404);
 
     $settings = \App\Models\CompanySetting::where('user_id', $lead->user_id)->first();
     $company = [
@@ -209,7 +234,7 @@ Route::get('/estimate/{token}', function ($token) {
         'vehicle' => $lead->vehicle,
         'vehicle_plate' => $lead->vehicle_plate,
     ];
-    $estimate = collect($lead->estimate)->except('share_token')->all();
+    $estimate = collect($matchedEstimate)->except(['share_token', 'estimates', 'active_index'])->all();
 
     return view('estimate-view', compact('customer', 'estimate', 'company'));
 })->name('estimate.view');

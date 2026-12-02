@@ -1921,6 +1921,20 @@
 
 /* ---- Estimation popup v2: Edit / Preview tabs, GST item columns ---- */
 #estimateModal .est-modal{width:min(1120px,96vw);max-width:1120px;}
+#estimateModal .est-doc-tabs-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#f8f9fb;border-bottom:1px solid #eaecf0;overflow-x:auto;}
+#estimateModal .est-doc-tabs{display:flex;align-items:center;gap:6px;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:thin;}
+#estimateModal .est-doc-tab{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid #d0d5dd;border-radius:8px;
+  background:#fff;color:#475467;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .15s;}
+#estimateModal .est-doc-tab:hover{border-color:#98a2b3;color:#101828;}
+#estimateModal .est-doc-tab.active{background:#fffbeb;border-color:#f59e0b;color:#b45309;box-shadow:0 1px 2px rgba(245,158,11,.12);}
+#estimateModal .est-doc-tab-amt{font-size:11.5px;font-weight:700;color:#667085;background:#f2f4f7;padding:1px 6px;border-radius:999px;}
+#estimateModal .est-doc-tab.active .est-doc-tab-amt{background:#fef3c7;color:#92400e;}
+#estimateModal .est-doc-tab-del{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border:0;border-radius:999px;
+  background:transparent;color:#98a2b3;cursor:pointer;padding:0;margin-left:2px;font-size:13px;line-height:1;}
+#estimateModal .est-doc-tab-del:hover{background:#fee2e2;color:#dc2626;}
+#estimateModal .est-doc-add{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border:1px dashed #d0d5dd;border-radius:8px;
+  background:#fff;color:#101828;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .15s;}
+#estimateModal .est-doc-add:hover{border-color:#f59e0b;color:#b45309;background:#fffbeb;}
 #estimateModal .est-tabs{display:flex;gap:4px;padding:10px 10px 0;border-bottom:1px solid #eaecf0;background:#fff;}
 #estimateModal .est-tab{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 16px;border:0;border-bottom:2px solid transparent;
   background:transparent;color:#667085;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:-1px;}
