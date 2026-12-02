@@ -2133,10 +2133,13 @@
     estDocTabsEl.innerHTML = EST.estimates.map(function (doc, idx) {
       var active = idx === EST.activeIndex;
       var t = estTotals(doc.items);
-      var label = doc.number ? doc.number : ('Est #' + (idx + 1));
+      var dateLabel = doc.date ? estDay(doc.date) : estDay(estInDays(0));
+      var subLabel = doc.number ? doc.number : ('Est #' + (idx + 1));
       var amtBadge = doc.items && doc.items.length ? estMoneyShort(t.total) : 'Draft';
-      return '<button type="button" class="est-doc-tab' + (active ? ' active' : '') + '" data-doc-index="' + idx + '" role="tab" aria-selected="' + active + '">' +
-        '<span>' + escapeHtml(label) + '</span>' +
+      return '<button type="button" class="est-doc-tab' + (active ? ' active' : '') + '" data-doc-index="' + idx + '" role="tab" aria-selected="' + active + '" title="' + escapeHtml(subLabel + ' · Created ' + dateLabel) + '">' +
+        '<i class="ti ti-calendar" style="font-size:13px;opacity:.75;"></i>' +
+        '<span>' + escapeHtml(dateLabel) + '</span>' +
+        '<span class="est-doc-tab-num">' + escapeHtml(subLabel) + '</span>' +
         '<span class="est-doc-tab-amt">' + escapeHtml(amtBadge) + '</span>' +
         (EST.estimates.length > 1
           ? '<span class="est-doc-tab-del" data-doc-del="' + idx + '" title="Remove estimation" aria-label="Remove estimation">&times;</span>'
