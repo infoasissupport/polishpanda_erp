@@ -160,6 +160,7 @@ Route::prefix('api')->group(function () {
 
     Route::get('/invoices', [CarwashApiController::class, 'getInvoices']);
     Route::post('/invoices', [CarwashApiController::class, 'createInvoice']);
+    Route::post('/invoices/pay-bulk', [CarwashApiController::class, 'payBulkInvoices']);
     Route::put('/invoices/{id}', [CarwashApiController::class, 'updateInvoice']);
     Route::delete('/invoices/{id}', [CarwashApiController::class, 'deleteInvoice']);
 

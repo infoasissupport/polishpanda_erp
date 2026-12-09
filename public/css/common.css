@@ -417,8 +417,8 @@ font-size:13px;color:#000;cursor:pointer;}
   border-bottom: 1px solid #eee;
   z-index: 1;}
 .svc-dropdown-search i.ti-search{color:#8b93a3;font-size:14px;flex-shrink:0;}
-#nbServiceSearch.svc-search-input{border:1px solid #C9D3E2;border-radius:8px;outline:none;flex:1;min-width:0;height:34px;font-size:13px;color:#172033;background:#fff;padding:0 10px;}
-#nbServiceSearch.svc-search-input:focus{border-color:var(--accent);}
+.svc-search-input{border:1px solid #C9D3E2;border-radius:8px;outline:none;flex:1;min-width:0;height:34px;font-size:13px;color:#172033;background:#fff;padding:0 10px;}
+.svc-search-input:focus{border-color:var(--accent);}
 .svc-options{display: grid;
   flex-direction: column;
   gap: 2px;

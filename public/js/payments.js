@@ -68,6 +68,28 @@
     { title: 'Contact information', text: 'For any questions or concerns about this invoice, please contact us.' }
   ];
 
+  function normalizeClientPhone(phone) {
+    var digits = String(phone || '').replace(/\D+/g, '');
+    if (digits.length > 10) return digits.slice(-10);
+    return digits;
+  }
+
+  function getClientKey(inv) {
+    var phone = normalizeClientPhone(inv && inv.phone);
+    if (phone) return 'p:' + phone;
+    var name = String((inv && inv.customer) || '').trim().toLowerCase();
+    return name ? 'n:' + name : '';
+  }
+
+  function getClientPendingInvoices(inv) {
+    if (!inv || inv.status !== 'pending') return [];
+    var key = getClientKey(inv);
+    if (!key) return [inv];
+    return INVOICES.filter(function (other) {
+      return other && other.status === 'pending' && getClientKey(other) === key;
+    });
+  }
+
   function splitVehicleLabel(vehicle) {
     var parts = String(vehicle || '').trim().split(/\s+/).filter(Boolean);
     if (!parts.length) return { make: '—', model: '—' };
@@ -589,6 +611,13 @@
   function renderTable() {
     var filtered = getFiltered();
     renderKpis(filtered);
+    var pendingCountByClient = {};
+    INVOICES.forEach(function (inv) {
+      if (inv && inv.status === 'pending') {
+        var key = getClientKey(inv);
+        if (key) pendingCountByClient[key] = (pendingCountByClient[key] || 0) + 1;
+      }
+    });
     var totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     if (currentPage > totalPages) currentPage = totalPages;
     if (currentPage < 1) currentPage = 1;
@@ -600,6 +629,11 @@
     pageItems.forEach(function (inv, idx) {
       var tr = document.createElement('tr');
       var veh = parseInvoiceVehicle(inv.vehicle);
+      var cKey = inv.status === 'pending' ? getClientKey(inv) : '';
+      var multiCount = cKey ? (pendingCountByClient[cKey] || 0) : 0;
+      var multiBadge = multiCount > 1
+        ? '<span class="inv-multi-pending-tag" title="Same client has ' + multiCount + ' pending invoices">' + multiCount + ' Pending</span>'
+        : '';
       tr.className = 'inv-row' + (inv.id === selectedId ? ' selected' : '');
       tr.dataset.id = inv.id;
       tr.innerHTML =
@@ -611,7 +645,7 @@
         '<td class="inv-veh-model">' + escapeHtml(veh.model) + '</td>' +
         '<td class="inv-amount">₹' + getInvoiceEffectiveTotal(inv).toLocaleString('en-IN') + '</td>' +
         '<td class="inv-method">' + methodCell(inv) + '</td>' +
-        '<td class="inv-status">' + statusCell(inv) + '</td>' +
+        '<td class="inv-status">' + statusCell(inv) + multiBadge + '</td>' +
         '<td class="inv-wash"><div class="inv-wash-date">' + escapeHtml(getInvoiceDisplayDate(inv)) + '</div>' +
           (inv.loyalty_count > 0 ? '<div class="inv-wash-count"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="#F5B301" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>Washed ' + inv.loyalty_count + ' ' + (inv.loyalty_count === 1 ? 'Time' : 'Times') + '</div>' : '') + '</td>';
       tr.addEventListener('click', function () { selectInvoice(inv.id); });
@@ -779,6 +813,44 @@
       payAction.style.display = inv.status === 'pending' ? 'block' : 'none';
     }
 
+    var multiPayBox = document.getElementById('clientMultiPayBox');
+    var multiPayList = document.getElementById('clientMultiPayList');
+    var multiPayTitle = document.getElementById('clientMultiPayTitle');
+    var multiPayTotal = document.getElementById('clientMultiPayTotal');
+    var payAllBtnText = document.getElementById('payAllPendingBtnText');
+    if (multiPayBox && multiPayList) {
+      var clientPending = getClientPendingInvoices(inv);
+      if (inv.status === 'pending' && clientPending.length > 1) {
+        var combinedSum = 0;
+        multiPayList.innerHTML = clientPending.map(function (cInv) {
+          var amt = getInvoiceEffectiveTotal(cInv);
+          combinedSum += amt;
+          var cVeh = parseInvoiceVehicle(cInv.vehicle);
+          var labelParts = [cInv.id];
+          if (cVeh.number && cVeh.number !== '—') labelParts.push(cVeh.number);
+          else if (cInv.service) labelParts.push(cInv.service);
+          return '<div class="inv-multi-pay-item' + (cInv.id === inv.id ? ' is-current' : '') + '" data-inv-id="' + escapeHtml(cInv.id) + '">' +
+            '<span class="inv-multi-pay-item-left" title="' + escapeHtml(cInv.service || '') + '">' + escapeHtml(labelParts.join(' · ')) + '</span>' +
+            '<span class="inv-multi-pay-item-amt mono">' + formatMoney(amt) + '</span>' +
+          '</div>';
+        }).join('');
+        combinedSum = round2(combinedSum);
+        if (multiPayTitle) {
+          multiPayTitle.textContent = clientPending.length + ' Pending Washes for ' + (inv.customer || 'Client');
+        }
+        if (multiPayTotal) {
+          multiPayTotal.textContent = formatMoney(combinedSum);
+        }
+        if (payAllBtnText) {
+          payAllBtnText.textContent = 'Pay All ' + clientPending.length + ' Pending (' + formatMoney(combinedSum) + ')';
+        }
+        multiPayBox.style.display = 'block';
+      } else {
+        multiPayBox.style.display = 'none';
+        multiPayList.innerHTML = '';
+      }
+    }
+
     var isManager = (window.AUTH_USER_ROLE === 'manager' || localStorage.getItem('sw_user_role') === 'manager');
     var paidAdminAction = document.getElementById('paidAdminActionContainer');
     if (paidAdminAction) {
@@ -830,6 +902,8 @@
   }
 
   function clearPreview() {
+    var multiPayBox = document.getElementById('clientMultiPayBox');
+    if (multiPayBox) multiPayBox.style.display = 'none';
     var payDateGroup = document.getElementById('invPaymentDateGroup');
     if (payDateGroup) payDateGroup.style.display = 'none';
     var paidAdminAction = document.getElementById('paidAdminActionContainer');
@@ -1114,7 +1188,11 @@
         var sc = Number(document.getElementById('splitCashInput').value) || 0;
         var su = Number(document.getElementById('splitUpiInput').value) || 0;
         if (Math.abs(round2(sc + su) - getInvoiceEffectiveTotal(inv)) > 0.005) {
-          document.getElementById('splitErrorMsg').style.display = 'block';
+          var splitErrEl = document.getElementById('splitErrorMsg');
+          if (splitErrEl) {
+            splitErrEl.textContent = 'Total does not match the invoice amount.';
+            splitErrEl.style.display = 'block';
+          }
           return;
         }
         payload.split_cash = sc;
@@ -1142,6 +1220,99 @@
       } catch (err) {
         console.error(err);
         alert('A connection error occurred.');
+      }
+    });
+  }
+
+  var multiPayListEl = document.getElementById('clientMultiPayList');
+  if (multiPayListEl) {
+    multiPayListEl.addEventListener('click', function (e) {
+      var item = e.target.closest('.inv-multi-pay-item');
+      if (!item) return;
+      var targetId = item.getAttribute('data-inv-id');
+      if (targetId && targetId !== selectedId) {
+        selectInvoice(targetId);
+      }
+    });
+  }
+
+  var payAllPendingBtn = document.getElementById('payAllPendingBtn');
+  if (payAllPendingBtn) {
+    payAllPendingBtn.addEventListener('click', async function () {
+      var inv = findInvoice(selectedId);
+      if (!inv) return;
+      var clientPending = getClientPendingInvoices(inv);
+      if (clientPending.length < 2) {
+        if (markAsPaidBtn) markAsPaidBtn.click();
+        return;
+      }
+
+      var method = document.getElementById('payMethodSelect').value;
+      var combinedTotal = round2(clientPending.reduce(function (sum, c) {
+        return sum + getInvoiceEffectiveTotal(c);
+      }, 0));
+
+      var payload = {
+        invoice_ids: clientPending.map(function (c) { return c.id; }),
+        method: method
+      };
+
+      var payDateInput = document.getElementById('invPaymentDateInput');
+      if (payDateInput && payDateInput.value) {
+        var pDateVal = payDateInput.value;
+        payload.paid_at = pDateVal + 'T12:00:00';
+        var dParts = pDateVal.split('-');
+        var dObj = new Date(parseInt(dParts[0], 10), parseInt(dParts[1], 10) - 1, parseInt(dParts[2], 10));
+        if (!isNaN(dObj.getTime())) {
+          payload.date = dObj.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+      }
+
+      var splitErrEl = document.getElementById('splitErrorMsg');
+      if (splitErrEl) splitErrEl.style.display = 'none';
+
+      if (method === 'upi_cash') {
+        var sc = Number(document.getElementById('splitCashInput').value) || 0;
+        var su = Number(document.getElementById('splitUpiInput').value) || 0;
+        if (Math.abs(round2(sc + su) - combinedTotal) > 0.05) {
+          if (splitErrEl) {
+            splitErrEl.textContent = 'Cash + UPI must equal the combined total (' + formatMoney(combinedTotal) + ').';
+            splitErrEl.style.display = 'block';
+          }
+          return;
+        }
+        payload.split_cash = sc;
+        payload.split_upi = su;
+      }
+
+      var methodLabel = METHOD_LABEL[method] || method.toUpperCase();
+      if (!confirm('Mark all ' + clientPending.length + ' pending invoices for ' + (inv.customer || 'this client') + ' (Total: ' + formatMoney(combinedTotal) + ') as Paid via ' + methodLabel + '?')) {
+        return;
+      }
+
+      payAllPendingBtn.disabled = true;
+      try {
+        var res = await fetch('/api/invoices/pay-bulk', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          window.SW.showToast('All ' + clientPending.length + ' pending invoices marked as Paid via ' + methodLabel);
+          await loadInvoices();
+          selectInvoice(inv.id);
+        } else {
+          var err = await res.json().catch(function () { return {}; });
+          alert('Error: ' + (err.message || 'Could not update pending invoices.'));
+        }
+      } catch (err) {
+        console.error(err);
+        alert('A connection error occurred.');
+      } finally {
+        payAllPendingBtn.disabled = false;
       }
     });
   }

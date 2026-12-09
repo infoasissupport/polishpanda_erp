@@ -972,17 +972,167 @@
     });
   }
 
+  var ewSvcSelect = document.getElementById('ewSvcSelect');
+  var ewSvcControl = document.getElementById('ewSvcControl');
+  var ewSvcDropdown = document.getElementById('ewSvcDropdown');
+  var ewSvcSearchInput = document.getElementById('ewServiceSearch');
+  var ewServicesContainer = document.getElementById('ewServicesContainer');
+  var ewSvcChipsEl = document.getElementById('ewSvcChips');
+
+  function ewRenderServiceChips() {
+    if (!ewSvcChipsEl) return;
+    var checked = Array.prototype.slice.call(document.querySelectorAll('input[name="ewServices"]:checked'));
+    if (checked.length === 0) {
+      ewSvcChipsEl.innerHTML = '<span class="svc-placeholder" id="ewSvcPlaceholder">Search and select services…</span>';
+      return;
+    }
+    ewSvcChipsEl.innerHTML = checked.map(function (cb) {
+      return '<span class="svc-chip" data-service="' + escapeHtml(cb.value) + '">' + escapeHtml(cb.value) + '<span class="svc-chip-remove" title="Remove">&times;</span></span>';
+    }).join('');
+  }
+
+  function ewApplyServiceFilter(query) {
+    var normalized = (query || '').trim().toLowerCase();
+    var emptyState = document.getElementById('ewSvcEmpty');
+    var options = document.querySelectorAll('#ewServicesContainer .svc-option');
+    var visibleCount = 0;
+    options.forEach(function (opt) {
+      var matches = !normalized || (opt.getAttribute('data-name') || '').indexOf(normalized) !== -1;
+      opt.classList.toggle('svc-option-hidden', !matches);
+      if (matches) visibleCount++;
+    });
+    if (emptyState) emptyState.style.display = (normalized && visibleCount === 0) ? 'block' : 'none';
+  }
+
+  async function ewPopulateServices(selectedServiceString) {
+    if (!ewServicesContainer) return;
+    var tokens = String(selectedServiceString || '')
+      .split(',')
+      .map(function (s) { return s.trim(); })
+      .filter(Boolean);
+    var lowerTokens = tokens.map(function (s) { return s.toLowerCase(); });
+    var matchedLower = {};
+    var services = [];
+    try {
+      var res = await fetch('/api/services', { headers: { 'Accept': 'application/json' } });
+      if (res.ok) services = await res.json();
+    } catch (e) {
+      console.error('Failed to load services:', e);
+    }
+
+    ewServicesContainer.innerHTML = '';
+    services.forEach(function (s) {
+      var sName = String(s.name || '').trim();
+      var sLower = sName.toLowerCase();
+      var isChecked = lowerTokens.indexOf(sLower) !== -1;
+      if (isChecked) matchedLower[sLower] = true;
+
+      var label = document.createElement('label');
+      label.className = 'svc-option';
+      label.setAttribute('data-name', sLower);
+
+      var checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.name = 'ewServices';
+      checkbox.value = sName;
+      checkbox.checked = isChecked;
+
+      label.appendChild(checkbox);
+      label.appendChild(document.createTextNode(sName + ' (₹' + (s.price != null ? s.price : 0) + ')'));
+      ewServicesContainer.appendChild(label);
+    });
+
+    // Preserve any legacy/custom service name not currently listed in /api/services
+    tokens.forEach(function (tok) {
+      var tLower = tok.toLowerCase();
+      if (matchedLower[tLower]) return;
+      matchedLower[tLower] = true;
+      var label = document.createElement('label');
+      label.className = 'svc-option';
+      label.setAttribute('data-name', tLower);
+
+      var checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.name = 'ewServices';
+      checkbox.value = tok;
+      checkbox.checked = true;
+
+      label.appendChild(checkbox);
+      label.appendChild(document.createTextNode(tok));
+      ewServicesContainer.appendChild(label);
+    });
+
+    ewRenderServiceChips();
+    ewApplyServiceFilter(ewSvcSearchInput ? ewSvcSearchInput.value : '');
+  }
+
+  if (ewSvcControl && ewSvcDropdown) {
+    ewSvcControl.addEventListener('click', function () {
+      var willOpen = !ewSvcDropdown.classList.contains('open');
+      if (willOpen) {
+        ewSvcDropdown.classList.add('open');
+        if (ewSvcSearchInput) ewSvcSearchInput.focus();
+      } else {
+        ewSvcDropdown.classList.remove('open');
+        if (ewSvcSearchInput) ewSvcSearchInput.value = '';
+        ewApplyServiceFilter('');
+      }
+    });
+  }
+
+  if (ewSvcSearchInput) {
+    ewSvcSearchInput.addEventListener('input', function () {
+      ewApplyServiceFilter(ewSvcSearchInput.value);
+    });
+  }
+
+  if (ewServicesContainer) {
+    ewServicesContainer.addEventListener('change', function (e) {
+      if (e.target && e.target.name === 'ewServices') ewRenderServiceChips();
+    });
+  }
+
+  if (ewSvcChipsEl) {
+    ewSvcChipsEl.addEventListener('click', function (e) {
+      var removeBtn = e.target.closest('.svc-chip-remove');
+      if (!removeBtn) return;
+      e.stopPropagation();
+      var serviceName = removeBtn.parentElement.getAttribute('data-service');
+      var cb = document.querySelector('input[name="ewServices"][value="' + CSS.escape(serviceName) + '"]');
+      if (cb) cb.checked = false;
+      ewRenderServiceChips();
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    if (ewSvcSelect && ewSvcDropdown && ewSvcDropdown.classList.contains('open') && !ewSvcSelect.contains(e.target)) {
+      ewSvcDropdown.classList.remove('open');
+      if (ewSvcSearchInput) ewSvcSearchInput.value = '';
+      ewApplyServiceFilter('');
+    }
+  });
+
   var editWaitlistForm = document.getElementById('editWaitlistForm');
   if (editWaitlistForm) {
     editWaitlistForm.addEventListener('submit', async function (e) {
       e.preventDefault();
+      var selectedServices = Array.prototype.slice.call(document.querySelectorAll('input[name="ewServices"]:checked'))
+        .map(function (cb) { return cb.value; });
+      if (selectedServices.length === 0) {
+        alert('Please select at least one service.');
+        if (ewSvcDropdown) {
+          ewSvcDropdown.classList.add('open');
+          if (ewSvcSearchInput) ewSvcSearchInput.focus();
+        }
+        return;
+      }
       var id = document.getElementById('ewId').value;
       var payload = {
         customer: document.getElementById('ewCustomer').value.trim(),
         phone: document.getElementById('ewPhone').value.trim(),
         vehicle_plate: document.getElementById('ewVehiclePlate').value.trim(),
         vehicle: document.getElementById('ewVehicle').value.trim(),
-        service: document.getElementById('ewService').value.trim()
+        service: selectedServices.join(', ')
       };
 
       try {
@@ -996,11 +1146,13 @@
         });
 
         if (res.ok) {
+          if (ewSvcDropdown) ewSvcDropdown.classList.remove('open');
           window.SW.closeModal('editWaitlistModal');
           window.SW.showToast('Booking updated successfully');
           await loadQueue();
         } else {
-          alert('Could not update the booking. Please try again.');
+          var errData = await res.json().catch(function () { return {}; });
+          alert(errData.message || 'Could not update the booking. Please try again.');
         }
       } catch (err) {
         console.error(err);
@@ -1030,7 +1182,9 @@
         document.getElementById('ewPhone').value = row.getAttribute('data-phone') || '';
         document.getElementById('ewVehiclePlate').value = row.getAttribute('data-vehicle-plate') || '';
         document.getElementById('ewVehicle').value = row.getAttribute('data-vehicle') || '';
-        document.getElementById('ewService').value = row.getAttribute('data-service') || '';
+        if (ewSvcDropdown) ewSvcDropdown.classList.remove('open');
+        if (ewSvcSearchInput) ewSvcSearchInput.value = '';
+        await ewPopulateServices(row.getAttribute('data-service') || '');
         window.SW.openModal('editWaitlistModal');
         return;
       }
