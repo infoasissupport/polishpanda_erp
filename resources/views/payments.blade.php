@@ -207,6 +207,17 @@
           <input type="number" id="splitUpiInput" placeholder="UPI Amount" style="flex:1;height:36px;border-radius:10px;border:1px solid #C9D3E2;background:#fff;color:#172033;padding:0 8px;font-size:13px;" min="0">
         </div>
         <div id="splitErrorMsg" style="display:none; color:#EF4444; font-size:12px; margin-bottom:8px;">Total does not match the invoice amount.</div>
+
+        <div class="inv-multi-pay-box" id="clientMultiPayBox" style="display:none;">
+          <div class="inv-multi-pay-head">
+            <span class="inv-multi-pay-title" id="clientMultiPayTitle">Pending Washes for Client</span>
+            <span class="inv-multi-pay-total mono" id="clientMultiPayTotal">₹0.00</span>
+          </div>
+          <div class="inv-multi-pay-list" id="clientMultiPayList"></div>
+          <button type="button" class="btn inv-multi-pay-btn" id="payAllPendingBtn">
+            <i class="ti ti-checks"></i><span id="payAllPendingBtnText">Pay All Pending</span>
+          </button>
+        </div>
       </div>
 
       <div class="inv-preview-payment" id="paidAdminActionContainer" style="display:none; padding:12px 14px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px; margin-top:12px;">

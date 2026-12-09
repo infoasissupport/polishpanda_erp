@@ -3019,6 +3019,102 @@ FILES:
         return response()->json($invoice);
     }
 
+    public function payBulkInvoices(Request $request)
+    {
+        $validated = $request->validate([
+            'invoice_ids' => 'required|array|min:1',
+            'invoice_ids.*' => 'required|string',
+            'method' => 'required|string|in:cash,upi,card,upi_cash',
+            'split_cash' => 'nullable|numeric|min:0',
+            'split_upi' => 'nullable|numeric|min:0',
+            'paid_at' => 'nullable|date',
+            'date' => 'nullable|string|max:50',
+            'payment_reference' => 'nullable|string|max:255',
+        ]);
+
+        $userId = $this->currentUserId();
+        $invoices = $this->applyBranchFilter(Invoice::where('user_id', $userId), $request)
+            ->whereIn('id', $validated['invoice_ids'])
+            ->where('status', 'pending')
+            ->orderBy('id', 'asc')
+            ->get();
+
+        if ($invoices->isEmpty()) {
+            return response()->json(['message' => 'No pending invoices found to pay.'], 422);
+        }
+
+        $settings = CompanySetting::where('user_id', $userId)->first();
+        $totalsById = [];
+        $combinedTotal = 0.0;
+        foreach ($invoices as $inv) {
+            $t = InvoiceCalculator::totals($inv, $settings);
+            $invTotal = round((float) $t['total'], 2);
+            $totalsById[$inv->id] = $invTotal;
+            $combinedTotal = round($combinedTotal + $invTotal, 2);
+        }
+
+        $method = $validated['method'];
+        $remainingCash = 0.0;
+        if ($method === 'upi_cash') {
+            $sc = round((float) ($validated['split_cash'] ?? 0), 2);
+            $su = round((float) ($validated['split_upi'] ?? 0), 2);
+            if (abs(round($sc + $su, 2) - $combinedTotal) > 0.05) {
+                return response()->json(['message' => 'Cash + UPI amounts must equal the combined pending total.'], 422);
+            }
+            $remainingCash = $sc;
+        }
+
+        $hasExplicitDate = !empty($validated['paid_at']);
+        $paidAt = $hasExplicitDate ? \Carbon\Carbon::parse($validated['paid_at']) : now();
+        $dateLabel = !empty($validated['date'])
+            ? $validated['date']
+            : $paidAt->copy()->setTimezone('Asia/Kolkata')->format('d M Y');
+
+        if (Auth::user()?->role === 'manager' && $paidAt->isBefore(today())) {
+            $paidAt = now();
+            $dateLabel = $paidAt->copy()->setTimezone('Asia/Kolkata')->format('d M Y');
+        }
+
+        $updatedInvoices = [];
+        DB::transaction(function () use ($invoices, $totalsById, $method, &$remainingCash, $paidAt, $dateLabel, $validated, $settings, &$updatedInvoices) {
+            foreach ($invoices as $inv) {
+                $invTotal = $totalsById[$inv->id] ?? 0.0;
+                $inv->status = 'paid';
+                $inv->payment_status = 'paid';
+                $inv->method = $method;
+                $inv->paid_at = $paidAt;
+                $inv->date = $dateLabel;
+                if ($paidAt->isBefore(today())) {
+                    $inv->created_at = $paidAt;
+                }
+                if ($method === 'upi_cash') {
+                    $invCash = min($invTotal, $remainingCash);
+                    $invUpi = round($invTotal - $invCash, 2);
+                    $remainingCash = round($remainingCash - $invCash, 2);
+                    $inv->split_cash = $invCash;
+                    $inv->split_upi = $invUpi;
+                } else {
+                    $inv->split_cash = null;
+                    $inv->split_upi = null;
+                }
+                if (array_key_exists('payment_reference', $validated)) {
+                    $inv->payment_reference = $validated['payment_reference'];
+                }
+
+                InvoiceCalculator::applyTo($inv, $settings);
+                $inv->save();
+                $updatedInvoices[] = $inv;
+            }
+        });
+
+        return response()->json([
+            'status' => 'success',
+            'count' => count($updatedInvoices),
+            'total' => $combinedTotal,
+            'invoices' => $updatedInvoices,
+        ]);
+    }
+
     public function deleteInvoice($id)
     {
         $userId = $this->currentUserId();
