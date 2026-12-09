@@ -206,8 +206,25 @@
           </div>
         </div>
         <div class="field">
-          <label class="label" for="ewService">Service</label>
-          <input type="text" id="ewService" required placeholder="Service">
+          <label class="label">Service (Select one or more)</label>
+          <div class="svc-select" id="ewSvcSelect">
+            <div class="svc-select-control" id="ewSvcControl">
+              <div class="svc-chip-list" id="ewSvcChips">
+                <span class="svc-placeholder" id="ewSvcPlaceholder">Search and select services…</span>
+              </div>
+              <i class="ti ti-chevron-down svc-caret"></i>
+            </div>
+            <div class="svc-dropdown" id="ewSvcDropdown">
+              <div class="svc-dropdown-search">
+                <i class="ti ti-search"></i>
+                <input type="text" id="ewServiceSearch" class="svc-search-input" placeholder="Search services…" aria-label="Search services" autocomplete="off">
+              </div>
+              <div id="ewServicesContainer" class="svc-options">
+                <!-- Dynamic checkboxes -->
+              </div>
+              <div class="svc-empty" id="ewSvcEmpty" style="display:none;">No services match your search.</div>
+            </div>
+          </div>
         </div>
       </div>
       <div class="modal-footer">

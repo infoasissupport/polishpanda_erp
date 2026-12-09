@@ -618,6 +618,10 @@ FILES:
         ]);
 
         if (Auth::user()?->role === 'manager') {
+            $nonStatusKeys = array_diff(array_keys($validated), ['status']);
+            if (!empty($nonStatusKeys)) {
+                return response()->json(['message' => 'Managers cannot edit waitlist booking details.'], 403);
+            }
             $bookingDateStr = $validated['booking_date'] ?? now()->toDateString();
             if (\Carbon\Carbon::parse($bookingDateStr)->isBefore(today())) {
                 return response()->json(['message' => 'Managers cannot create appointments for previous dates.'], 422);
