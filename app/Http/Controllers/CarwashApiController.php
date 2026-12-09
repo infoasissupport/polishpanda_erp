@@ -1577,7 +1577,7 @@ FILES:
         ]);
 
         $userId = $this->currentUserId();
-        $service = $this->applyBranchFilter(Service::where('user_id', $userId), request())->findOrFail($id);
+        $service = Service::where('user_id', $userId)->findOrFail($id);
 
         $exists = \App\Models\Service::where('user_id', $userId)
             ->where('branch_id', $service->branch_id)
@@ -1606,7 +1606,7 @@ FILES:
     public function deleteService($id)
     {
         $userId = $this->currentUserId();
-        $service = $this->applyBranchFilter(Service::where('user_id', $userId), request())->findOrFail($id);
+        $service = Service::where('user_id', $userId)->findOrFail($id);
         $service->delete();
 
         return response()->json(['status' => 'success']);
