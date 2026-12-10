@@ -3075,8 +3075,20 @@ FILES:
             $dateLabel = $paidAt->copy()->setTimezone('Asia/Kolkata')->format('d M Y');
         }
 
+        $existingRefs = Invoice::where('user_id', $userId)
+            ->where('payment_reference', 'LIKE', "RCPT-{$userId}-%")
+            ->pluck('payment_reference');
+        $maxSeq = 0;
+        foreach ($existingRefs as $ref) {
+            if (preg_match('/^RCPT-' . preg_quote((string) $userId, '/') . '-(\d+)/', (string) $ref, $m)) {
+                $maxSeq = max($maxSeq, (int) $m[1]);
+            }
+        }
+        $receiptNumber = $maxSeq + 1;
+        $receiptRef = "RCPT-{$userId}-{$receiptNumber}-" . strtoupper(Str::random(6));
+
         $updatedInvoices = [];
-        DB::transaction(function () use ($invoices, $totalsById, $method, &$remainingCash, $paidAt, $dateLabel, $validated, $settings, &$updatedInvoices) {
+        DB::transaction(function () use ($invoices, $totalsById, $method, &$remainingCash, $paidAt, $dateLabel, $receiptRef, $settings, &$updatedInvoices) {
             foreach ($invoices as $inv) {
                 $invTotal = $totalsById[$inv->id] ?? 0.0;
                 $inv->status = 'paid';
@@ -3097,9 +3109,7 @@ FILES:
                     $inv->split_cash = null;
                     $inv->split_upi = null;
                 }
-                if (array_key_exists('payment_reference', $validated)) {
-                    $inv->payment_reference = $validated['payment_reference'];
-                }
+                $inv->payment_reference = $receiptRef;
 
                 InvoiceCalculator::applyTo($inv, $settings);
                 $inv->save();
@@ -3111,6 +3121,9 @@ FILES:
             'status' => 'success',
             'count' => count($updatedInvoices),
             'total' => $combinedTotal,
+            'receipt_ref' => $receiptRef,
+            'receipt_number' => $receiptNumber,
+            'receipt_url' => url('/receipt/' . $receiptRef),
             'invoices' => $updatedInvoices,
         ]);
     }
