@@ -240,6 +240,66 @@ Route::get('/estimate/{token}', function ($token) {
     return view('estimate-view', compact('customer', 'estimate', 'company'));
 })->name('estimate.view');
 
+Route::get('/receipt/{ref}', function ($ref) {
+    abort_unless(is_string($ref) && preg_match('/^RCPT-\d+-(\d+)-[A-Za-z0-9]+$/', $ref, $m), 404);
+    $receiptNumber = (int) $m[1];
+
+    $invoices = \App\Models\Invoice::where('payment_reference', $ref)->orderBy('id', 'asc')->get();
+    abort_if($invoices->isEmpty(), 404);
+
+    $primary = $invoices->first();
+    $userId = $primary->user_id;
+    $settings = \App\Models\CompanySetting::where('user_id', $userId)->first();
+    if (!$settings) {
+        $settings = new \App\Models\CompanySetting([
+            'company_name' => 'Forward Prime Solutions',
+        ]);
+    }
+
+    $customerRecord = $primary->phone
+        ? \App\Models\Customer::where('user_id', $userId)->where('phone', $primary->phone)->first()
+        : null;
+
+    $totalReceived = 0.0;
+    $totalCash = 0.0;
+    $totalUpi = 0.0;
+    $invoiceSummaries = [];
+    foreach ($invoices as $inv) {
+        $t = InvoiceCalculator::totals($inv, $settings);
+        $amt = round((float) $t['total'], 2);
+        $totalReceived = round($totalReceived + $amt, 2);
+        $totalCash = round($totalCash + (float) ($inv->split_cash ?? 0), 2);
+        $totalUpi = round($totalUpi + (float) ($inv->split_upi ?? 0), 2);
+        $invoiceSummaries[] = [
+            'id' => $inv->invoice_number ?: $inv->id,
+            'vehicle' => $inv->vehicle,
+            'service' => $inv->service,
+            'amount' => $amt,
+        ];
+    }
+
+    $methodRaw = strtolower((string) ($primary->method ?? 'cash'));
+    if ($methodRaw === 'upi_cash' || $totalCash > 0 || $totalUpi > 0) {
+        $paymentMode = 'UPI + Cash (Cash: ₹' . number_format($totalCash, 2) . ', UPI: ₹' . number_format($totalUpi, 2) . ')';
+    } elseif ($methodRaw === 'upi') {
+        $paymentMode = 'UPI';
+    } else {
+        $paymentMode = ucfirst($methodRaw ?: 'Cash');
+    }
+
+    $date = $primary->paid_at
+        ? \Carbon\Carbon::parse($primary->paid_at)->setTimezone('Asia/Kolkata')->format('d-m-Y')
+        : now()->setTimezone('Asia/Kolkata')->format('d-m-Y');
+
+    $customerName = $primary->customer;
+    $customerPhone = $primary->phone;
+
+    return view('receipt-print', compact(
+        'receiptNumber', 'date', 'settings', 'customerRecord', 'customerName', 'customerPhone',
+        'totalReceived', 'paymentMode', 'invoiceSummaries'
+    ));
+})->name('receipt.view');
+
 Route::get('/invoice/{id}/view', function ($id) {
     $invoice = \App\Models\Invoice::find($id);
     if (!$invoice) return "Invoice not found";

@@ -723,3 +723,15 @@ margin: 0;
 .inv-multi-pay-btn{width:100%;height:38px;justify-content:center;gap:6px;background:#D97706;color:#fff;border:1px solid #D97706;font-weight:700;border-radius:10px;}
 .inv-multi-pay-btn:hover{background:#B45309;border-color:#B45309;color:#fff;}
 .inv-multi-pay-btn:disabled{opacity:.65;cursor:not-allowed;}
+
+.inv-receipt-tag{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:2px 7px;border-radius:999px;background:#E0F2FE;color:#0369A1;border:1px solid #BAE6FD;font-size:11px;font-weight:700;vertical-align:middle;}
+.inv-receipt-panel{margin-top:12px;padding:12px 14px;background:#F0F9FF;border:1px solid #BAE6FD;border-radius:12px;}
+.inv-receipt-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;}
+.inv-receipt-panel-title{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#0369A1;}
+.inv-receipt-panel-sub{font-size:11.5px;color:#0C4A6E;margin-top:2px;}
+.inv-receipt-panel-actions{display:flex;gap:8px;}
+.inv-receipt-panel-actions .btn{flex:1;height:36px;justify-content:center;gap:6px;font-size:12.5px;font-weight:600;border-radius:9px;}
+.inv-receipt-modal-summary{text-align:center;padding:14px 10px;background:#F0F9FF;border:1px solid #BAE6FD;border-radius:12px;}
+.inv-receipt-modal-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:#0A6C94;color:#fff;font-size:12.5px;font-weight:700;margin-bottom:8px;}
+.inv-receipt-modal-amt{font-size:26px;font-weight:800;color:#0F172A;line-height:1.2;}
+.inv-receipt-modal-meta{font-size:13px;color:#475467;margin-top:6px;}

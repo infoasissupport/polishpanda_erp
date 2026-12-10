@@ -220,6 +220,19 @@
         </div>
       </div>
 
+      <div class="inv-preview-payment inv-receipt-panel" id="paidReceiptContainer" style="display:none;">
+        <div class="inv-receipt-panel-head">
+          <div>
+            <div class="inv-receipt-panel-title"><i class="ti ti-receipt"></i><span id="paidReceiptTitle">Payment Receipt</span></div>
+            <div class="inv-receipt-panel-sub" id="paidReceiptSub">Combined multi-wash receipt</div>
+          </div>
+        </div>
+        <div class="inv-receipt-panel-actions">
+          <button type="button" class="btn inv-btn-whatsapp" id="receiptWhatsappBtn"><i class="ti ti-brand-whatsapp"></i>WhatsApp Receipt</button>
+          <button type="button" class="btn inv-btn-pdf" id="receiptPdfBtn"><i class="ti ti-file-type-pdf"></i>Receipt PDF</button>
+        </div>
+      </div>
+
       <div class="inv-preview-payment" id="paidAdminActionContainer" style="display:none; padding:12px 14px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px; margin-top:12px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
@@ -392,6 +405,27 @@
         <button type="submit" class="btn btn-accent"><i class="ti ti-plus"></i>Create invoice</button>
       </div>
     </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="paymentReceiptModal">
+  <div class="modal" style="max-width: 460px;">
+    <div class="modal-header">
+      <div class="modal-title">Payment Receipt Ready</div>
+      <button class="icon-btn" onclick="window.SW.closeModal('paymentReceiptModal')" aria-label="Close modal"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body" style="gap: 14px;">
+      <div class="inv-receipt-modal-summary">
+        <div class="inv-receipt-modal-badge"><i class="ti ti-circle-check"></i> <span id="prmReceiptNo">Receipt #1</span></div>
+        <div class="inv-receipt-modal-amt" id="prmTotalAmount">₹0.00</div>
+        <div class="inv-receipt-modal-meta" id="prmMetaText">Settled invoices</div>
+      </div>
+    </div>
+    <div class="modal-footer" style="flex-wrap:wrap;gap:8px;">
+      <button type="button" class="btn" onclick="window.SW.closeModal('paymentReceiptModal')">Close</button>
+      <button type="button" class="btn inv-btn-whatsapp" id="prmWhatsappBtn"><i class="ti ti-brand-whatsapp"></i>WhatsApp Receipt</button>
+      <button type="button" class="btn inv-btn-pdf" id="prmPdfBtn"><i class="ti ti-printer"></i>Print / Receipt PDF</button>
+    </div>
   </div>
 </div>
 @endsection

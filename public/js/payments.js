@@ -90,6 +90,46 @@
     });
   }
 
+  function parseReceiptRef(ref) {
+    if (!ref || typeof ref !== 'string') return null;
+    var m = /^RCPT-\d+-(\d+)-[A-Za-z0-9]+$/.exec(ref.trim());
+    return m ? { ref: ref.trim(), number: m[1] } : null;
+  }
+
+  function getInvoicesForReceipt(ref) {
+    if (!ref) return [];
+    return INVOICES.filter(function (i) { return i && i.payment_reference === ref; });
+  }
+
+  async function sendReceiptOnWhatsApp(ref, receiptNo, customerName, phone, totalAmt, count) {
+    var digits = String(phone || '').replace(/\D/g, '');
+    if (!digits) {
+      alert('Customer phone number is not available.');
+      return;
+    }
+    if (digits.length === 10) {
+      digits = '91' + digits;
+    }
+    var companyName = 'Car Wash!';
+    try {
+      var setRes = await fetch('/api/settings?t=' + new Date().getTime());
+      if (setRes.ok) {
+        var settings = await setRes.json();
+        if (settings && settings.company_name) companyName = settings.company_name;
+      }
+    } catch (e) {
+      console.error('Failed to load settings for receipt WhatsApp', e);
+    }
+    var receiptLink = window.location.origin + '/receipt/' + encodeURIComponent(ref);
+    var msg = 'Hello ' + (customerName || 'Customer') + ',\n\n' +
+              'Thank you for your payment to *' + companyName + '*.\n\n' +
+              '*Receipt No.:* #' + receiptNo + '\n' +
+              (count > 1 ? '*Invoices Settled:* ' + count + '\n' : '') +
+              '*Amount Received:* ' + formatMoney(totalAmt) + '\n\n' +
+              '*View & Download Payment Receipt PDF:* ' + receiptLink;
+    window.open('https://wa.me/' + digits + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+  }
+
   function splitVehicleLabel(vehicle) {
     var parts = String(vehicle || '').trim().split(/\s+/).filter(Boolean);
     if (!parts.length) return { make: '—', model: '—' };
@@ -634,6 +674,10 @@
       var multiBadge = multiCount > 1
         ? '<span class="inv-multi-pending-tag" title="Same client has ' + multiCount + ' pending invoices">' + multiCount + ' Pending</span>'
         : '';
+      var recInfo = inv.status === 'paid' ? parseReceiptRef(inv.payment_reference) : null;
+      var receiptBadge = recInfo
+        ? '<span class="inv-receipt-tag" title="Combined Payment Receipt #' + escapeHtml(recInfo.number) + '">Receipt #' + escapeHtml(recInfo.number) + '</span>'
+        : '';
       tr.className = 'inv-row' + (inv.id === selectedId ? ' selected' : '');
       tr.dataset.id = inv.id;
       tr.innerHTML =
@@ -645,7 +689,7 @@
         '<td class="inv-veh-model">' + escapeHtml(veh.model) + '</td>' +
         '<td class="inv-amount">₹' + getInvoiceEffectiveTotal(inv).toLocaleString('en-IN') + '</td>' +
         '<td class="inv-method">' + methodCell(inv) + '</td>' +
-        '<td class="inv-status">' + statusCell(inv) + multiBadge + '</td>' +
+        '<td class="inv-status">' + statusCell(inv) + multiBadge + receiptBadge + '</td>' +
         '<td class="inv-wash"><div class="inv-wash-date">' + escapeHtml(getInvoiceDisplayDate(inv)) + '</div>' +
           (inv.loyalty_count > 0 ? '<div class="inv-wash-count"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="#F5B301" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>Washed ' + inv.loyalty_count + ' ' + (inv.loyalty_count === 1 ? 'Time' : 'Times') + '</div>' : '') + '</td>';
       tr.addEventListener('click', function () { selectInvoice(inv.id); });
@@ -852,6 +896,27 @@
     }
 
     var isManager = (window.AUTH_USER_ROLE === 'manager' || localStorage.getItem('sw_user_role') === 'manager');
+
+    var paidReceiptBox = document.getElementById('paidReceiptContainer');
+    var recInfo = inv.status === 'paid' ? parseReceiptRef(inv.payment_reference) : null;
+    if (paidReceiptBox) {
+      if (recInfo) {
+        var groupInvs = getInvoicesForReceipt(recInfo.ref);
+        var groupSum = round2(groupInvs.reduce(function (s, g) { return s + getInvoiceEffectiveTotal(g); }, 0));
+        var prTitle = document.getElementById('paidReceiptTitle');
+        var prSub = document.getElementById('paidReceiptSub');
+        if (prTitle) prTitle.textContent = 'Payment Receipt #' + recInfo.number;
+        if (prSub) prSub.textContent = (groupInvs.length || 1) + ((groupInvs.length || 1) === 1 ? ' invoice' : ' invoices') + ' · Total ' + formatMoney(groupSum || total);
+        paidReceiptBox.dataset.receiptRef = recInfo.ref;
+        paidReceiptBox.dataset.receiptNumber = recInfo.number;
+        paidReceiptBox.dataset.receiptTotal = String(groupSum || total);
+        paidReceiptBox.dataset.receiptCount = String(groupInvs.length || 1);
+        paidReceiptBox.style.display = 'block';
+      } else {
+        paidReceiptBox.style.display = 'none';
+      }
+    }
+
     var paidAdminAction = document.getElementById('paidAdminActionContainer');
     if (paidAdminAction) {
       if (!isManager && inv.status === 'paid') {
@@ -904,6 +969,8 @@
   function clearPreview() {
     var multiPayBox = document.getElementById('clientMultiPayBox');
     if (multiPayBox) multiPayBox.style.display = 'none';
+    var paidReceiptBox = document.getElementById('paidReceiptContainer');
+    if (paidReceiptBox) paidReceiptBox.style.display = 'none';
     var payDateGroup = document.getElementById('invPaymentDateGroup');
     if (payDateGroup) payDateGroup.style.display = 'none';
     var paidAdminAction = document.getElementById('paidAdminActionContainer');
@@ -1301,9 +1368,21 @@
           body: JSON.stringify(payload)
         });
         if (res.ok) {
+          var resData = await res.json().catch(function () { return {}; });
           window.SW.showToast('All ' + clientPending.length + ' pending invoices marked as Paid via ' + methodLabel);
           await loadInvoices();
           selectInvoice(inv.id);
+          if (resData && resData.receipt_ref) {
+            openPaymentReceiptModal({
+              ref: resData.receipt_ref,
+              number: resData.receipt_number || '1',
+              total: resData.total != null ? resData.total : combinedTotal,
+              count: resData.count || clientPending.length,
+              customer: inv.customer,
+              phone: inv.phone,
+              methodLabel: methodLabel
+            });
+          }
         } else {
           var err = await res.json().catch(function () { return {}; });
           alert('Error: ' + (err.message || 'Could not update pending invoices.'));
@@ -1314,6 +1393,60 @@
       } finally {
         payAllPendingBtn.disabled = false;
       }
+    });
+  }
+
+  var activeReceiptInfo = null;
+  function openPaymentReceiptModal(info) {
+    activeReceiptInfo = info;
+    var noEl = document.getElementById('prmReceiptNo');
+    var amtEl = document.getElementById('prmTotalAmount');
+    var metaEl = document.getElementById('prmMetaText');
+    if (noEl) noEl.textContent = 'Receipt #' + info.number;
+    if (amtEl) amtEl.textContent = formatMoney(info.total);
+    if (metaEl) metaEl.textContent = (info.customer || 'Client') + ' · ' + info.count + ' invoices settled via ' + (info.methodLabel || 'Payment');
+    if (window.SW && window.SW.openModal) window.SW.openModal('paymentReceiptModal');
+  }
+
+  var prmPdfBtn = document.getElementById('prmPdfBtn');
+  if (prmPdfBtn) {
+    prmPdfBtn.addEventListener('click', function () {
+      if (!activeReceiptInfo || !activeReceiptInfo.ref) return;
+      window.open('/receipt/' + encodeURIComponent(activeReceiptInfo.ref) + '?print=1', '_blank');
+    });
+  }
+  var prmWhatsappBtn = document.getElementById('prmWhatsappBtn');
+  if (prmWhatsappBtn) {
+    prmWhatsappBtn.addEventListener('click', function () {
+      if (!activeReceiptInfo || !activeReceiptInfo.ref) return;
+      sendReceiptOnWhatsApp(activeReceiptInfo.ref, activeReceiptInfo.number, activeReceiptInfo.customer, activeReceiptInfo.phone, activeReceiptInfo.total, activeReceiptInfo.count);
+    });
+  }
+
+  var receiptPdfBtn = document.getElementById('receiptPdfBtn');
+  if (receiptPdfBtn) {
+    receiptPdfBtn.addEventListener('click', function () {
+      var box = document.getElementById('paidReceiptContainer');
+      var ref = box ? box.dataset.receiptRef : '';
+      if (!ref) return;
+      window.open('/receipt/' + encodeURIComponent(ref) + '?print=1', '_blank');
+    });
+  }
+  var receiptWhatsappBtn = document.getElementById('receiptWhatsappBtn');
+  if (receiptWhatsappBtn) {
+    receiptWhatsappBtn.addEventListener('click', function () {
+      var inv = findInvoice(selectedId);
+      var box = document.getElementById('paidReceiptContainer');
+      var ref = box ? box.dataset.receiptRef : '';
+      if (!inv || !ref) return;
+      sendReceiptOnWhatsApp(
+        ref,
+        box.dataset.receiptNumber || '1',
+        inv.customer,
+        inv.phone,
+        Number(box.dataset.receiptTotal) || getInvoiceEffectiveTotal(inv),
+        Number(box.dataset.receiptCount) || 1
+      );
     });
   }
 
