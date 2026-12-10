@@ -258,24 +258,14 @@
           body: JSON.stringify({
             brand: brand,
             type: type,
-            last_wash: lastWash
+            last_wash: lastWash,
+            customer_name: customerName,
+            customer_phone: customerPhone
           })
         });
 
         if (res.ok) {
-          var customerFailed = false;
-          if (editingCustomerId) {
-            var custRes = await fetch('/api/customers/' + editingCustomerId, {
-              method: 'PUT',
-              headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json'
-              },
-              body: JSON.stringify({ name: customerName, phone: customerPhone })
-            });
-            customerFailed = !custRes.ok;
-          }
-          window.SW.showToast(customerFailed ? 'Vehicle saved, but customer update failed' : 'Vehicle updated successfully');
+          window.SW.showToast('Vehicle updated successfully');
           window.SW.closeModal('editVehicleModal');
           await loadVehicles();
         } else {
