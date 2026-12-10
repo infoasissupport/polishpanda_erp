@@ -564,7 +564,7 @@ FILES:
             }
             $booking->save();
 
-            $customer = $this->findOrCreateCustomerFromBooking($validated, $userId);
+            $customer = $this->findOrCreateCustomerFromBooking($validated, $userId, $branchId);
 
             if ($customer) {
                 $customer->forceFill([
@@ -574,7 +574,7 @@ FILES:
                 ])->save();
             }
 
-            $this->syncVehicleFromBooking($validated, $customer?->id, $userId);
+            $this->syncVehicleFromBooking($validated, $customer?->id, $userId, $branchId);
             $this->createFollowUpNotification($booking, $customer, $userId);
 
             // Better file check for both single and array
@@ -3550,21 +3550,29 @@ FILES:
         return [$minutes, sprintf('%d:%02d %s', $h12, $minute, $suffix)];
     }
 
-    private function findOrCreateCustomerFromBooking(array $validated, $userId): ?Customer
+    private function findOrCreateCustomerFromBooking(array $validated, $userId, ?int $branchId = null): ?Customer
     {
         $customer = null;
+        $rawPhone = trim((string) ($validated['phone'] ?? ''));
+        $normPhone = $this->normalizePhone($rawPhone);
 
-        if (!empty($validated['phone'])) {
-            $normPhone = $this->normalizePhone($validated['phone']);
+        if ($rawPhone !== '') {
             $customer = $this->applyBranchFilter(Customer::where('user_id', $userId), request())
-                ->where(function ($q) use ($normPhone, $validated) {
-                    $q->where('phone', $validated['phone'])
-                      ->orWhere('phone', 'LIKE', '%' . $normPhone);
+                ->where(function ($q) use ($normPhone, $rawPhone) {
+                    $q->where('phone', $rawPhone);
+                    if (strlen($normPhone) >= 7) {
+                        $q->orWhere('phone', $normPhone)
+                          ->orWhere('phone', 'LIKE', '%' . $normPhone);
+                    } elseif ($normPhone !== '') {
+                        $q->orWhere('phone', $normPhone);
+                    }
                 })->first();
-        }
-
-        if (!$customer) {
-            $customer = $this->applyBranchFilter(Customer::where('user_id', $userId), request())->where('name', $validated['customer'])->first();
+        } else {
+            // Only match by name when no phone number was supplied; same-named customers
+            // with different phone numbers must remain distinct customer records.
+            $customer = $this->applyBranchFilter(Customer::where('user_id', $userId), request())
+                ->where('name', $validated['customer'])
+                ->first();
         }
 
         if ($customer) {
@@ -3572,10 +3580,10 @@ FILES:
         }
 
         return Customer::create([
-            'branch_id' => $this->defaultBranchId(),
+            'branch_id' => $branchId ?? $this->defaultBranchId(),
             'user_id' => $userId,
             'name' => $validated['customer'],
-            'phone' => $validated['phone'] ?? '',
+            'phone' => $rawPhone,
             'plan' => 'none',
             'points' => 100,
             'loyalty_points' => 100,
@@ -3589,7 +3597,7 @@ FILES:
         ]);
     }
 
-    private function syncVehicleFromBooking(array $validated, ?int $customerId, $userId): void
+    private function syncVehicleFromBooking(array $validated, ?int $customerId, $userId, ?int $branchId = null): void
     {
         if (!$customerId || empty($validated['vehicle'])) {
             return;
@@ -3624,7 +3632,7 @@ FILES:
         }
 
         Vehicle::create([
-            'branch_id' => $this->defaultBranchId(),
+            'branch_id' => $branchId ?? $this->defaultBranchId(),
             'user_id' => $userId,
             'plate' => $plate,
             'customer_id' => $customerId,
