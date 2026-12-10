@@ -564,7 +564,7 @@ FILES:
             }
             $booking->save();
 
-            $customer = $this->findOrCreateCustomerFromBooking($validated, $userId, $branchId);
+            $customer = $this->findOrCreateCustomerFromBooking($validated, $userId);
 
             if ($customer) {
                 $customer->forceFill([
@@ -574,7 +574,7 @@ FILES:
                 ])->save();
             }
 
-            $this->syncVehicleFromBooking($validated, $customer?->id, $userId, $branchId);
+            $this->syncVehicleFromBooking($validated, $customer?->id, $userId);
             $this->createFollowUpNotification($booking, $customer, $userId);
 
             // Better file check for both single and array
@@ -1410,13 +1410,73 @@ FILES:
             'type' => 'required|string|max:255',
             'fuel' => 'nullable|string|max:255',
             'last_wash' => 'nullable|string|max:255',
+            'customer_name' => 'nullable|string|max:255',
+            'customer_phone' => 'nullable|string|max:20',
         ]);
 
         $userId = $this->currentUserId();
-        $vehicle = $this->applyBranchFilter(Vehicle::where('user_id', $userId), request())->findOrFail($id);
-        $vehicle->update($validated);
+        $vehicle = $this->applyBranchFilter(Vehicle::where('user_id', $userId), request())->with('customer')->findOrFail($id);
 
-        return response()->json($vehicle->load('customer'));
+        $customerName = trim((string) ($validated['customer_name'] ?? ''));
+        $customerPhone = trim((string) ($validated['customer_phone'] ?? ''));
+        unset($validated['customer_name'], $validated['customer_phone']);
+
+        DB::transaction(function () use ($vehicle, &$validated, $userId, $customerName, $customerPhone) {
+            if ($customerName !== '' || $customerPhone !== '') {
+                $currentCustomer = $vehicle->customer;
+                $newNormPhone = $this->normalizePhone($customerPhone);
+                $oldNormPhone = $currentCustomer ? $this->normalizePhone($currentCustomer->phone) : '';
+                $vehicleCount = $currentCustomer
+                    ? Vehicle::where('user_id', $userId)->where('customer_id', $currentCustomer->id)->count()
+                    : 0;
+
+                if ($currentCustomer && $vehicleCount <= 1) {
+                    $currentCustomer->update([
+                        'name' => $customerName !== '' ? $customerName : $currentCustomer->name,
+                        'phone' => $customerPhone !== '' ? $customerPhone : $currentCustomer->phone,
+                    ]);
+                } elseif ($newNormPhone !== '' && $newNormPhone !== $oldNormPhone) {
+                    // Detach this vehicle onto the customer matching the new phone (or create a separate customer)
+                    $candidates = Customer::where('user_id', $userId)
+                        ->where(function ($q) use ($newNormPhone, $customerPhone) {
+                            $q->where('phone', $customerPhone)
+                              ->orWhere('phone', $newNormPhone);
+                            if (strlen($newNormPhone) >= 5) {
+                                $q->orWhere('phone', 'LIKE', '%' . $newNormPhone . '%');
+                            }
+                        })->get();
+                    $targetCustomer = $candidates->first(fn ($c) => $this->normalizePhone($c->phone) === $newNormPhone);
+
+                    if (!$targetCustomer) {
+                        $targetCustomer = Customer::create([
+                            'branch_id' => $vehicle->branch_id ?? $currentCustomer?->branch_id ?? $this->defaultBranchId(),
+                            'user_id' => $userId,
+                            'name' => $customerName !== '' ? $customerName : ($currentCustomer?->name ?? 'Customer'),
+                            'phone' => $customerPhone,
+                            'plan' => 'none',
+                            'points' => 100,
+                            'loyalty_points' => 100,
+                            'last_visit' => $currentCustomer?->last_visit ?? date('d M Y'),
+                            'last_visit_at' => $currentCustomer?->last_visit_at ?? now(),
+                            'follow_up_due_at' => now()->addDays(14),
+                            'starred' => false,
+                            'notes' => 'Split from customer record on vehicle edit',
+                            'membership' => 'No active membership',
+                        ]);
+                    } elseif ($customerName !== '' && strcasecmp($targetCustomer->name, $customerName) !== 0) {
+                        $targetCustomer->update(['name' => $customerName]);
+                    }
+
+                    $validated['customer_id'] = $targetCustomer->id;
+                } elseif ($currentCustomer && $customerName !== '') {
+                    $currentCustomer->update(['name' => $customerName]);
+                }
+            }
+
+            $vehicle->update($validated);
+        });
+
+        return response()->json($vehicle->fresh('customer'));
     }
 
     public function getLoyalty(Request $request)
@@ -3550,26 +3610,20 @@ FILES:
         return [$minutes, sprintf('%d:%02d %s', $h12, $minute, $suffix)];
     }
 
-    private function findOrCreateCustomerFromBooking(array $validated, $userId, ?int $branchId = null): ?Customer
+    private function findOrCreateCustomerFromBooking(array $validated, $userId): ?Customer
     {
         $customer = null;
-        $rawPhone = trim((string) ($validated['phone'] ?? ''));
-        $normPhone = $this->normalizePhone($rawPhone);
+        $normPhone = !empty($validated['phone']) ? $this->normalizePhone($validated['phone']) : '';
 
-        if ($rawPhone !== '') {
-            $customer = $this->applyBranchFilter(Customer::where('user_id', $userId), request())
-                ->where(function ($q) use ($normPhone, $rawPhone) {
-                    $q->where('phone', $rawPhone);
-                    if (strlen($normPhone) >= 7) {
-                        $q->orWhere('phone', $normPhone)
-                          ->orWhere('phone', 'LIKE', '%' . $normPhone);
-                    } elseif ($normPhone !== '') {
-                        $q->orWhere('phone', $normPhone);
-                    }
-                })->first();
-        } else {
-            // Only match by name when no phone number was supplied; same-named customers
-            // with different phone numbers must remain distinct customer records.
+        if ($normPhone !== '') {
+            $candidates = $this->applyBranchFilter(Customer::where('user_id', $userId), request())
+                ->where(function ($q) use ($normPhone, $validated) {
+                    $q->where('phone', $validated['phone'])
+                      ->orWhere('phone', 'LIKE', '%' . $normPhone . '%');
+                })->get();
+            $customer = $candidates->first(fn ($c) => $this->normalizePhone($c->phone) === $normPhone);
+        } elseif (!empty($validated['customer'])) {
+            // Only match by name when no phone number was provided
             $customer = $this->applyBranchFilter(Customer::where('user_id', $userId), request())
                 ->where('name', $validated['customer'])
                 ->first();
@@ -3580,10 +3634,10 @@ FILES:
         }
 
         return Customer::create([
-            'branch_id' => $branchId ?? $this->defaultBranchId(),
+            'branch_id' => $validated['branch_id'] ?? $this->defaultBranchId(),
             'user_id' => $userId,
             'name' => $validated['customer'],
-            'phone' => $rawPhone,
+            'phone' => $validated['phone'] ?? '',
             'plan' => 'none',
             'points' => 100,
             'loyalty_points' => 100,
@@ -3597,7 +3651,7 @@ FILES:
         ]);
     }
 
-    private function syncVehicleFromBooking(array $validated, ?int $customerId, $userId, ?int $branchId = null): void
+    private function syncVehicleFromBooking(array $validated, ?int $customerId, $userId): void
     {
         if (!$customerId || empty($validated['vehicle'])) {
             return;
@@ -3632,7 +3686,7 @@ FILES:
         }
 
         Vehicle::create([
-            'branch_id' => $branchId ?? $this->defaultBranchId(),
+            'branch_id' => $validated['branch_id'] ?? $this->defaultBranchId(),
             'user_id' => $userId,
             'plate' => $plate,
             'customer_id' => $customerId,
