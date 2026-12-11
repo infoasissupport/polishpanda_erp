@@ -189,3 +189,21 @@ section#reports.view{padding:0 !important;}
   #reports .kpi-value{font-size:22px;}
   #reports .grid-2 > .card{padding:14px;}
 }
+
+/* Phones/tablets: period selector + Export Report on one row */
+@media (max-width:1199px){
+  #reports .view-header > div:last-child{display:flex !important;flex-wrap:nowrap !important;align-items:center;gap:8px !important;}
+  #reports .rep-timeframe{flex:1 1 auto !important;min-width:0;}
+  #reports .rep-timeframe select{width:100% !important;min-width:0 !important;height:38px !important;min-height:38px !important;border-radius:5px !important;font-size:13px !important;}
+  #reports .view-header .rep-export-btn{flex:0 0 auto !important;width:auto !important;height:38px !important;padding:0 14px !important;border-radius:5px !important;font-size:13px !important;box-shadow:none !important;justify-content:center;}
+}
+@media (max-width:767px){
+  #reports .view-header .view-title{font-size:22px !important;}
+}
+
+/* 1199px -> mobile: content fills to the footer, small bottom gap */
+@media (max-width:1199px){
+  section#reports.view{display:flex;flex-direction:column;overflow:hidden;}
+  section#reports.view > .view-header{flex:0 0 auto;}
+  section#reports.view > .fixedScrolldivCommon{flex:1 1 auto;min-height:0;height:auto !important;padding-bottom:10px !important;}
+}

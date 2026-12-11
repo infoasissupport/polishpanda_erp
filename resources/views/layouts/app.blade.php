@@ -102,7 +102,6 @@
     <div class="topbar-search">
       <svg class="topbar-search-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg>
       <input type="text" id="globalSearchInput" aria-label="Search customers, vehicles, appointments" placeholder="Search Customers, Vehicles, Appointments..." autocomplete="off">
-      <kbd class="topbar-search-kbd" aria-hidden="true">Ctrl + K</kbd>
       <div class="search-results" id="searchResults"></div>
     </div>
     <div class="topbar-right">
@@ -148,9 +147,9 @@
         <div class="dropdown-menu sidebar-user-menu topbar-user-menu" id="userMenu">
           <div class="dropdown-user"><div class="avatar">{{ $authInitials }}</div><div><div class="dropdown-user-name">{{ $authName }}</div><div class="dropdown-user-email">{{ $authEmail }}</div></div></div>
           <div class="dropdown-divider"></div>
-          <div class="dropdown-item" id="profileBtn"><i class="ti ti-id-badge-2"></i>My profile</div>
+          <div class="dropdown-item" id="profileBtn"><span class="menu-ico"><i class="ti ti-id-badge-2"></i></span>My profile</div>
           <div class="dropdown-divider"></div>
-          <div class="dropdown-item danger" id="logoutBtn"><i class="ti ti-x"></i>Log out</div>
+          <div class="dropdown-item danger" id="logoutBtn"><span class="menu-ico"><i class="ti ti-logout"></i></span>Log out</div>
         </div>
       </div>
 

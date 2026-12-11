@@ -741,7 +741,7 @@
       }
       return;
     }
-    var html = '<button type="button" class="btn jc-cancel-btn" id="jcCancelBtn"><i class="ti ti-x"></i>Cancel job</button>';
+    var html = '';
     html += '<span style="flex:1;"></span>';
     if (card.stage === 'assigned') {
       html += '<button type="button" class="btn btn-accent" id="jcAdvanceBtn"><i class="ti ti-check"></i>Start job</button>';
@@ -1106,12 +1106,29 @@
     filterBadge.style.display = count > 0 ? '' : 'none';
   }
 
+  // ≤1199px: the filters open as a right-hand side panel (off-canvas) over a backdrop
+  var filterBackdrop = document.getElementById('jcFilterBackdrop');
+  var filterClose = document.getElementById('jcFilterClose');
+  function setFilterPanel(open) {
+    if (!filterFields) return;
+    filterFields.classList.toggle('open', open);
+    if (filterToggle) filterToggle.classList.toggle('open', open);
+    if (filterBackdrop) filterBackdrop.classList.toggle('open', open);
+    document.body.classList.toggle('jc-filter-panel-open', open);
+  }
   if (filterToggle && filterFields) {
     filterToggle.addEventListener('click', function () {
-      var open = filterFields.classList.toggle('open');
-      filterToggle.classList.toggle('open', open);
+      setFilterPanel(!filterFields.classList.contains('open'));
     });
   }
+  if (filterBackdrop) filterBackdrop.addEventListener('click', function () { setFilterPanel(false); });
+  if (filterClose) filterClose.addEventListener('click', function () { setFilterPanel(false); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && filterFields && filterFields.classList.contains('open')) setFilterPanel(false);
+  });
+  [applyBtn, clearBtn].forEach(function (b) {
+    if (b) b.addEventListener('click', function () { setFilterPanel(false); });
+  });
 
   async function populateFilterDropdowns() {
     if (baySelect) {
@@ -1207,7 +1224,9 @@
       if (card) {
         initialUrlCardChecked = true;
         focusJobCard(card.id);
-        openDetail(card.id);
+        // "?id=…&edit=1" (Edit button in the Queue popup) opens the edit form directly
+        if (params.get('edit') === '1') openEditJobCardModal(card);
+        else openDetail(card.id);
       }
     }
   }

@@ -2023,7 +2023,7 @@
   #estimateModal .est-items td.est-amt{text-align:right;font-size:15px;line-height:36px;}
   #estimateModal .est-items td.est-amt::before{text-align:right;line-height:1.4;}
   #estimateModal .est-item-cell{gap:10px;}
-  #estimateModal .est-item-cell .est-in-name{font-weight:600;}
+  #estimateModal .est-item-cell .est-in-name{font-weight:500;}
   #estimateModal .est-empty{border:1px dashed #d0d5dd;border-radius:12px;}
 }
 /* phones: details split into tidy rows */
@@ -2050,4 +2050,127 @@
   #leadsView .leads-kpi-label{font-size:12.5px !important;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
   #leadsView .leads-kpi-value{font-size:20px;margin-top:2px;}
   #leadsView .leads-kpi-sub{font-size:11px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+}
+
+/* Phones: title + Add Lead on one row; scroll area fills the rest */
+@media (max-width:767px){
+  #leadsView .leads-header{flex-direction:row !important;align-items:center !important;justify-content:space-between;flex-wrap:nowrap !important;gap:10px !important;}
+  #leadsView .leads-header-left{flex:1 1 auto;min-width:0;}
+  #leadsView .leads-header .view-title{font-size:22px !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #leadsView .leads-header-actions{display:flex !important;width:auto !important;flex:0 0 auto;}
+  #leadsView .leads-header-actions .btn{width:auto !important;height:34px !important;padding:0 14px !important;font-size:13px !important;border-radius:5px !important;white-space:nowrap;}
+  section#leadsView.view{display:flex;flex-direction:column;overflow:hidden;}
+  section#leadsView.view > *:not(#leadsScrollArea){flex:0 0 auto;}
+  section#leadsView.view > #leadsScrollArea{flex:1 1 auto;min-height:0;height:auto !important;}
+}
+
+/* ==========================================================================
+   Estimation popup on phones: fits the screen, header/footer fixed, body scrolls
+   ========================================================================== */
+@media (max-width:767px){
+  #estimateModal.modal-overlay{padding:8px !important;align-items:stretch !important;overflow:hidden;}
+  #estimateModal .est-modal{width:100% !important;max-width:100% !important;height:calc(100dvh - 16px);max-height:calc(100dvh - 16px);display:flex;flex-direction:column;border-radius:8px;overflow:hidden;}
+  #estimateModal .modal-header{flex:0 0 auto;padding:10px 12px;gap:10px;border-radius:8px 8px 0 0;}
+  #estimateModal .modal-title{font-size:16px;gap:8px;}
+  #estimateModal .est-number{font-size:11px;padding:2px 8px;}
+  #estimateModal .est-subtitle{font-size:12px;}
+  #estimateModal .modal-header .icon-btn{flex:0 0 auto;width:32px;height:32px;}
+  #estimateModal form{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;}
+
+  /* estimate tabs bar: chips scroll, New Estimate stays compact */
+  #estimateModal .est-doc-tabs-bar{flex:0 0 auto;padding:8px 10px;gap:6px;overflow:hidden;}
+  #estimateModal .est-doc-tab{height:30px;padding:0 8px;font-size:12px;border-radius:5px;flex:0 0 auto;}
+  #estimateModal .est-doc-add{flex:0 0 auto;height:30px;padding:0 10px;font-size:12px;border-radius:5px;white-space:nowrap;}
+
+  /* Edit / Preview tabs */
+  #estimateModal .est-tabs{flex:0 0 auto;padding:4px 10px 0;}
+  #estimateModal .est-tab{height:34px;padding:0 12px;font-size:13px;}
+
+  /* scrolling middle */
+  #estimateModal .est-body{flex:1 1 auto;min-height:0;max-height:none !important;overflow-y:auto;padding:10px !important;}
+  #estimateModal .est-preview{flex:1 1 auto;min-height:0;padding:8px;}
+  #estimateModal .est-preview iframe{height:100%;min-height:0;}
+
+  /* add row: two selects, then Custom item full width */
+  #estimateModal .est-add-row{grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+  #estimateModal .est-add-row select,#estimateModal .est-add-row .btn{height:38px;border-radius:5px;font-size:13px;}
+  #estimateModal .est-add-row .btn{grid-column:1 / -1;justify-content:center;}
+
+  /* item cards */
+  #estimateModal .est-items tbody{gap:8px;}
+  #estimateModal .est-items tr{position:relative;padding:10px !important;gap:8px !important;border-radius:8px !important;}
+  #estimateModal .est-items input{height:36px;border-radius:5px;font-size:13px;}
+  #estimateModal .est-bottom{gap:10px;margin-top:10px;}
+  #estimateModal .est-totals{border-radius:8px;padding:10px 12px;}
+
+  /* footer: 2x2 equal buttons, always visible */
+  #estimateModal .est-footer{flex:0 0 auto;display:grid !important;grid-template-columns:1fr 1fr;gap:8px;padding:10px !important;border-top:1px solid #eaecf0;}
+  #estimateModal .est-footer .btn{width:100%;height:38px;min-height:38px;padding:0 8px;font-size:13px;border-radius:5px;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0;}
+}
+/* phones: item name uses the full row, delete pinned top-right */
+@media (max-width:560px){
+  #estimateModal .est-items td:nth-child(1){grid-column:1 / -1 !important;padding-right:42px !important;}
+  #estimateModal .est-items td.est-del-cell{position:absolute;top:10px;right:10px;grid-area:auto;}
+  #estimateModal .est-items td.est-amt{grid-column:1 / -1;}
+}
+
+/* Estimation item cards on phones: full-width name, tighter spacing, one-line amount */
+@media (max-width:560px){
+  #estimateModal .est-item-cell{flex-wrap:wrap;gap:6px !important;}
+  #estimateModal .est-item-cell .est-tag{font-size:10px;padding:2px 6px;border-radius:4px;}
+  #estimateModal .est-item-cell .est-in-name{flex:1 1 100%;width:100%;font-size:11px;}
+  #estimateModal .est-items td:nth-child(1){padding-right:0 !important;}
+  #estimateModal .est-items td.est-del-cell{top:8px;right:8px;}
+  #estimateModal .est-items .est-del{width:28px;height:28px;border-radius:5px;font-size:14px;}
+  #estimateModal .est-items tr{padding:8px !important;gap:6px 8px !important;}
+  #estimateModal .est-items input{height:34px;padding:0 8px;}
+  #estimateModal .est-items td[data-label]:not(:first-child)::before{margin-bottom:2px;font-size:10px;}
+  #estimateModal .est-items td.est-amt{display:flex;align-items:center;justify-content:space-between;line-height:1.3;font-size:14px;padding-top:6px !important;border-top:1px dashed #eaecf0 !important;}
+  #estimateModal .est-items td.est-amt::before{margin:0 !important;}
+  #estimateModal .est-add-row{margin-bottom:8px;}
+  #estimateModal .est-body{padding:8px !important;}
+}
+
+/* Phones: all three category tabs visible — equal columns, no icon, short labels */
+@media (max-width:767px){
+  #leadsView .lead-tabs-bar{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px !important;overflow:visible !important;padding:0 !important;}
+  #leadsView .lead-tab-btn{min-width:0 !important;width:100%;height:36px;padding:0 6px !important;gap:5px !important;justify-content:center;font-size:12.5px !important;border-radius:5px !important;white-space:nowrap;position:relative;}
+  #leadsView .lead-tab-icon,#leadsView .lead-tab-suffix{display:none !important;}
+  #leadsView .lead-tab-text{overflow:hidden;text-overflow:ellipsis;min-width:0;}
+  #leadsView .lead-tab-count{flex:0 0 auto;min-width:18px;height:18px;padding:0 5px;font-size:10.5px;line-height:18px;}
+  #leadsView .lead-tab-alert-pill{position:absolute;top:-7px;right:-2px;font-size:9px;padding:1px 5px;line-height:1.3;}
+}
+
+/* Phones: tag and delete button on the same 28px line, name field below */
+@media (max-width:560px){
+  #estimateModal .est-item-cell .est-tag{display:inline-flex;align-items:center;height:20px;line-height:1;margin:4px 0;padding:0 7px;}
+  #estimateModal .est-items td.est-del-cell{top:8px !important;right:8px !important;line-height:0;}
+  #estimateModal .est-items .est-del{width:28px;height:28px;}
+}
+@media (max-width:560px){
+  #estimateModal .est-item-cell input.est-in-name{font-weight:500 !important;font-size:11px !important;}
+}
+
+/* Phones: estimate chips row fits — date + amount only, "+ New" button */
+@media (max-width:560px){
+  #estimateModal .est-doc-tabs-bar{padding:8px !important;gap:6px !important;}
+  #estimateModal .est-doc-tabs{gap:6px;overflow-x:auto;scrollbar-width:none;}
+  #estimateModal .est-doc-tabs::-webkit-scrollbar{display:none;}
+  #estimateModal .est-doc-tab{height:30px;padding:0 8px;gap:5px;font-size:12px;white-space:nowrap;}
+  #estimateModal .est-doc-tab-num{display:none;}
+  #estimateModal .est-doc-tab-amt{font-size:11px;padding:1px 6px;}
+  #estimateModal .est-doc-add{height:30px;padding:0 10px;gap:4px;}
+  #estimateModal .est-doc-add-suffix{display:none;}
+}
+
+/* Status / Source filters: 38px, 5px corners (tablet + mobile, matches the search bar) */
+@media (max-width:1199px){
+  #leadsView select.leads-select{height:38px !important;min-height:38px !important;border-radius:5px !important;font-size:13px !important;}
+}
+
+/* Phones: pager without the box border/padding */
+@media (max-width:767px){
+  #leadsView .table-pagination{border:0 !important;padding:0 !important;background:transparent !important;box-shadow:none !important;border-radius:0 !important;margin-top:10px !important;}
+  #leadsView .table-pagination .pagination-btns{border:0 !important;padding:0 !important;background:transparent !important;box-shadow:none !important;}
+  #leadsView .table-pagination .pagination-pages{border:0 !important;}
 }

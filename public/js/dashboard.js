@@ -620,19 +620,6 @@
     var b = document.getElementById('newBookingBtn'); if (b) b.click();
   });
 
-  // "↑ 12% vs yesterday" (green), "↓ 5% vs yesterday" (red), "— 0% vs yesterday" (grey)
-  function renderDelta(el, today, yesterday) {
-    if (!el) return;
-    today = Number(today) || 0; yesterday = Number(yesterday) || 0;
-    var pct = yesterday > 0 ? Math.round(((today - yesterday) / yesterday) * 100) : (today > 0 ? 100 : 0);
-    var dir = pct > 0 ? 'up' : (pct < 0 ? 'down' : 'flat');
-    var arrow = dir === 'down'
-      ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6l6-6"/></svg>'
-      : '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6l6 6"/></svg>';
-    el.className = 'dash-kpi-delta dash-kpi-delta--' + dir;
-    el.innerHTML = '<span class="dash-kpi-delta-pct">' + arrow + Math.abs(pct) + '%</span><span class="dash-kpi-delta-sub">vs yesterday</span>';
-  }
-
   function statusPill(status) {
     var s = String(status || '').toLowerCase();
     var label = s ? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, ' ') : '—';
@@ -675,6 +662,76 @@
       h + ':' + String(d.getMinutes()).padStart(2, '0') + ' ' + ampm;
   }
 
+  // Live Queue: cached rows + the selected status tab survive the 5s refresh
+  var lastQueueRows = [];
+  var queueFilter = 'all';
+  var Q_ICONS = {
+    user: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>',
+    clock: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    service: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/></svg>',
+    cal: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="17" rx="2.5"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/></svg>',
+    bay: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V8l9-5l9 5v13"/><path d="M7 21v-8h10v8"/></svg>'
+  };
+  var Q_TABS = [['all', 'All'], ['waiting', 'Waiting'], ['starting', 'Starting'], ['washing', 'Washing']];
+
+  function renderQueueCards() {
+    var list = document.getElementById('dashboardQueueRows');
+    var tabs = document.getElementById('dashQueueFilters');
+    if (!list) return;
+    var rows = lastQueueRows;
+
+    if (tabs) {
+      var counts = { all: rows.length, waiting: 0, starting: 0, washing: 0 };
+      rows.forEach(function (r) { counts[r.cls] = (counts[r.cls] || 0) + 1; });
+      if (queueFilter !== 'all' && !counts[queueFilter]) queueFilter = 'all';
+      tabs.style.display = rows.length ? '' : 'none';
+      tabs.innerHTML = Q_TABS.map(function (t) {
+        return '<button type="button" class="dash-qtab dash-qtab--' + t[0] + (queueFilter === t[0] ? ' is-active' : '') + '" data-filter="' + t[0] + '">' +
+          (t[0] === 'all' ? '' : '<span class="dash-qtab-dot"></span>') + t[1] +
+          '<span class="dash-qtab-count">' + counts[t[0]] + '</span></button>';
+      }).join('');
+    }
+
+    var shown = queueFilter === 'all' ? rows : rows.filter(function (r) { return r.cls === queueFilter; });
+    list.innerHTML = shown.map(function (r) {
+      var title = r.name || r.plate || 'Vehicle';
+      var plate = r.name ? r.plate : '';
+      var sinceMs = r.since ? new Date(r.since).getTime() : NaN;
+      var recent = !isNaN(sinceMs) && (Date.now() - sinceMs) < 24 * 3600 * 1000;
+      return '<div class="dash-qcard dash-qcard--' + r.cls + '">' +
+        '<div class="dash-qcard-head">' +
+          '<div class="dash-qcard-id">' +
+            '<div class="dash-qcard-title">' + escapeHtml(title) + '</div>' +
+            (plate ? '<span class="dash-qcard-plate">' + escapeHtml(plate) + '</span>' : '') +
+          '</div>' +
+          '<span class="dash-qcard-pill"><span class="dash-qcard-dot"></span>' + r.status + '</span>' +
+        '</div>' +
+        '<div class="dash-qcard-body">' +
+          '<div class="dash-qcard-service"' + (r.service ? ' title="' + escapeHtml(r.service) + '"' : '') + '>' + Q_ICONS.service +
+            '<span>' + escapeHtml(r.service || 'No service selected') + '</span></div>' +
+          '<div class="dash-qcard-grid">' +
+            '<div class="dash-qcard-field"><span class="dash-qcard-label">Customer</span>' +
+              '<span class="dash-qcard-value dash-qcard-customer">' + escapeHtml(r.customer || '—') + '</span></div>' +
+            '<div class="dash-qcard-field"><span class="dash-qcard-label">Bay</span>' +
+              '<span class="dash-qcard-value">' + escapeHtml(r.bay || '—') + '</span></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="dash-qcard-foot">' +
+          '<span class="dash-qcard-date">' + Q_ICONS.cal + '<span>' + escapeHtml(r.date || '—') + '</span></span>' +
+          (recent ? '<span class="dash-qcard-wait">' + Q_ICONS.clock + escapeHtml(waitingTime(r.since)) + '</span>' : '') +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  var queueTabsEl = document.getElementById('dashQueueFilters');
+  if (queueTabsEl) queueTabsEl.addEventListener('click', function (e) {
+    var btn = e.target.closest('.dash-qtab');
+    if (!btn) return;
+    queueFilter = btn.getAttribute('data-filter') || 'all';
+    renderQueueCards();
+  });
+
   async function loadLiveQueue() {
     var queueContainer = document.getElementById('dashboardQueueRows');
     if (!queueContainer) return;
@@ -712,24 +769,9 @@
       });
       rows.sort(function (a, b) { return a.order - b.order; });
 
-      var carIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17H3.5a.5.5 0 0 1-.5-.5V13l2-5h11l3 5h1.5a.5.5 0 0 1 .5.5v3a.5.5 0 0 1-.5.5H19"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M9 17h6M5 13h14"/></svg>';
-
-      var calIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="17" rx="2.5"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/></svg>';
-
+      lastQueueRows = rows;
       if (emptyEl) emptyEl.style.display = rows.length ? 'none' : '';
-      queueContainer.innerHTML = rows.map(function (r) {
-        var tip = [r.service, r.since ? 'Wait: ' + waitingTime(r.since) : ''].filter(Boolean).join(' · ');
-        return '<div class="dash-qcard dash-qcard--' + r.cls + '"' + (tip ? ' title="' + escapeHtml(tip) + '"' : '') + '>' +
-          '<span class="dash-qcard-icon">' + carIcon + '</span>' +
-          '<div class="dash-qcard-info">' +
-            '<div class="dash-qcard-title">' + escapeHtml(r.name || r.plate || 'Vehicle') + '</div>' +
-            '<div class="dash-qcard-line">' + escapeHtml([r.name ? r.plate : '', r.bay].filter(Boolean).join(' · ') || '—') + '</div>' +
-            '<div class="dash-qcard-line">' + escapeHtml(r.customer || '—') + '</div>' +
-            (r.date ? '<div class="dash-qcard-line dash-qcard-date">' + calIcon + escapeHtml(r.date) + '</div>' : '') +
-          '</div>' +
-          '<span class="dash-qcard-pill">' + r.status + '</span>' +
-        '</div>';
-      }).join('');
+      renderQueueCards();
 
     } catch (err) {
       console.error('Failed to load dashboard queue:', err);
@@ -766,12 +808,7 @@
       var kpiPending = document.getElementById('kpiPendingPayments');
       if (kpiPending) kpiPending.textContent = formatRupees(stats.pendingPayments);
 
-      var pendingDelta = document.getElementById('kpiPendingDeltaText');
-      if (pendingDelta) pendingDelta.textContent = stats.pendingCount + ' invoices';
 
-      renderDelta(document.getElementById('kpiTodayBookingsDelta'), stats.todayBookings, stats.yesterdayBookings);
-      renderDelta(document.getElementById('kpiCompletedTodayDelta'), stats.completedToday, stats.yesterdayCompleted);
-      renderDelta(document.getElementById('kpiRevenueTodayDelta'), stats.revenueToday, stats.yesterdayRevenue);
       renderBottomPanels(stats);
 
       // Render Highcharts chart with real revenue data

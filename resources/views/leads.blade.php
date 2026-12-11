@@ -17,11 +17,7 @@
       <div class="view-title">Lead management</div>
      
     </div>
-
     <div class="leads-header-actions">
-      <button type="button" class="btn" id="exportLeadsBtn" title="Export to CSV">
-        <i class="ti ti-download"></i>Export
-      </button>
 
       <button type="button" class="btn btn-accent" id="addLeadBtn">
         <i class="ti ti-plus"></i>Add Lead
@@ -86,18 +82,18 @@
   <div class="lead-tabs-bar">
     <button type="button" class="lead-tab-btn active" data-category="detailing" id="tabBtnDetailing">
       <span class="lead-tab-icon"><i class="ti ti-car"></i></span>
-      <span class="lead-tab-text">Detailing Leads</span>
+      <span class="lead-tab-text">Detailing<span class="lead-tab-suffix"> Leads</span></span>
       <span class="lead-tab-count" id="tabCountDetailing">0</span>
     </button>
     <button type="button" class="lead-tab-btn" data-category="insurance" id="tabBtnInsurance">
       <span class="lead-tab-icon"><i class="ti ti-shield-check"></i></span>
-      <span class="lead-tab-text">Insurance Leads</span>
+      <span class="lead-tab-text">Insurance<span class="lead-tab-suffix"> Leads</span></span>
       <span class="lead-tab-count" id="tabCountInsurance">0</span>
       <span class="lead-tab-alert-pill" id="tabInsuranceExpiredBadge" style="display:none;" title="Expired Policies">0 Expired</span>
     </button>
     <button type="button" class="lead-tab-btn" data-category="travel" id="tabBtnTravel">
       <span class="lead-tab-icon"><i class="ti ti-plane"></i></span>
-      <span class="lead-tab-text">Travel Leads</span>
+      <span class="lead-tab-text">Travel<span class="lead-tab-suffix"> Leads</span></span>
       <span class="lead-tab-count" id="tabCountTravel">0</span>
     </button>
   </div>
@@ -587,7 +583,7 @@
     <form id="estimateForm">
       <div class="est-doc-tabs-bar">
         <div class="est-doc-tabs" id="estDocTabs" role="tablist" aria-label="Customer estimations"></div>
-        <button type="button" class="est-doc-add" id="estNewDocBtn"><i class="ti ti-plus"></i>New Estimate</button>
+        <button type="button" class="est-doc-add" id="estNewDocBtn"><i class="ti ti-plus"></i>New<span class="est-doc-add-suffix"> Estimate</span></button>
       </div>
       <div class="est-tabs" role="tablist">
         <button type="button" class="est-tab active" data-est-tab="edit"><i class="ti ti-edit"></i>Edit</button>
@@ -645,13 +641,6 @@
       <button type="button" class="icon-btn" onclick="window.SW.closeModal('followUpsListModal')" aria-label="Close modal"><i class="ti ti-x"></i></button>
     </div>
     <div class="modal-body fux-body">
-      <div class="fux-summary">
-        <div class="fux-sum fux-sum--total"><span class="fux-sum-label">Total Follow-Ups</span><span class="fux-sum-value" id="fuxSumTotal">0</span></div>
-        <div class="fux-sum fux-sum--today"><span class="fux-sum-label">Today's</span><span class="fux-sum-value" id="fuxSumToday">0</span></div>
-        <div class="fux-sum fux-sum--upcoming"><span class="fux-sum-label">Upcoming</span><span class="fux-sum-value" id="fuxSumUpcoming">0</span></div>
-        <div class="fux-sum fux-sum--overdue"><span class="fux-sum-label">Overdue</span><span class="fux-sum-value" id="fuxSumOverdue">0</span></div>
-      </div>
-
       <div class="fux-toolbar">
         <div class="fux-tabs" role="tablist" id="fuxTabs">
           <button type="button" class="fux-tab active" data-tab="all">All <span class="fux-tab-n" data-n="all">0</span></button>

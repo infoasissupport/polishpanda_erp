@@ -8,6 +8,38 @@
   }
 
   var baysGrid = document.getElementById('queueBaysGrid');
+
+  // Bays: All / Washing / Starting / Empty tabs. The choice survives the periodic re-render.
+  var bayFilterTabs = document.getElementById('bayFilterTabs');
+  var bayFilter = 'all';
+  var BAY_TABS = [['all', 'All'], ['washing', 'Washing'], ['starting', 'Starting'], ['empty', 'Empty']];
+  function applyBayFilter() {
+    if (!baysGrid) return;
+    var cards = baysGrid.querySelectorAll('.bay-card');
+    var counts = { all: cards.length, washing: 0, starting: 0, empty: 0 };
+    cards.forEach(function (c) {
+      ['washing', 'starting', 'empty'].forEach(function (k) {
+        if (c.classList.contains('bay-card--' + k)) counts[k]++;
+      });
+    });
+    if (bayFilter !== 'all' && !counts[bayFilter]) bayFilter = 'all';
+    cards.forEach(function (c) {
+      c.style.display = (bayFilter === 'all' || c.classList.contains('bay-card--' + bayFilter)) ? '' : 'none';
+    });
+    if (!bayFilterTabs) return;
+    bayFilterTabs.style.display = cards.length ? '' : 'none';
+    bayFilterTabs.innerHTML = BAY_TABS.map(function (t) {
+      return '<button type="button" class="q-tab q-tab--' + t[0] + (bayFilter === t[0] ? ' is-active' : '') + '" data-filter="' + t[0] + '" aria-pressed="' + (bayFilter === t[0]) + '">' +
+        (t[0] === 'all' ? '' : '<span class="q-tab-dot"></span>') + t[1] +
+        '<span class="q-tab-count">' + counts[t[0]] + '</span></button>';
+    }).join('');
+  }
+  if (bayFilterTabs) bayFilterTabs.addEventListener('click', function (e) {
+    var b = e.target.closest('.q-tab');
+    if (!b) return;
+    bayFilter = b.getAttribute('data-filter') || 'all';
+    applyBayFilter();
+  });
   var waitlistRows = document.getElementById('queueWaitlistRows');
   var completedRows = document.getElementById('queueCompletedRows');
   var waitlistSearchInput = document.getElementById('waitlistSearchInput');
@@ -382,6 +414,73 @@
     return html;
   }
 
+  // ---------- Edit job card without leaving the Queue (same fields/API as the Job Cards page) ----------
+  async function fillSelect(selectEl, url, placeholder, current) {
+    if (!selectEl) return;
+    selectEl.innerHTML = '<option value="">' + placeholder + '</option>';
+    try {
+      var res = await fetch(url + '?t=' + Date.now());
+      if (!res.ok) return;
+      var list = await res.json();
+      var names = list.map(function (x) { return x.name; }).filter(Boolean);
+      if (current && names.indexOf(current) === -1) names.unshift(current); // keep a value no longer in the list
+      selectEl.innerHTML = '<option value="">' + placeholder + '</option>' + names.map(function (n) {
+        return '<option value="' + escapeHtml(n) + '"' + (n === current ? ' selected' : '') + '>' + escapeHtml(n) + '</option>';
+      }).join('');
+    } catch (e) { console.error(e); }
+  }
+
+  async function openQueueEditJob(card) {
+    if (window.AUTH_USER_ROLE === 'manager' || localStorage.getItem('sw_user_role') === 'manager') return;
+    document.getElementById('qejId').value = card.id;
+    document.getElementById('qejTitle').textContent = 'Edit job card #' + card.id;
+    document.getElementById('qejCustomer').value = card.customer || '';
+    document.getElementById('qejVehicle').value = card.vehicle || '';
+    document.getElementById('qejService').value = card.service || '';
+    window.SW.closeModal('completedJobModal');
+    window.SW.openModal('queueEditJobModal');
+    await Promise.all([
+      fillSelect(document.getElementById('qejBay'), '/api/bays', 'Select bay', card.bay || ''),
+      fillSelect(document.getElementById('qejStaff'), '/api/staff', 'Select staff', card.staff || '')
+    ]);
+  }
+
+  var queueEditJobForm = document.getElementById('queueEditJobForm');
+  if (queueEditJobForm) queueEditJobForm.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var id = document.getElementById('qejId').value;
+    var saveBtn = document.getElementById('qejSaveBtn');
+    var payload = {
+      customer: document.getElementById('qejCustomer').value.trim(),
+      vehicle: document.getElementById('qejVehicle').value.trim(),
+      service: document.getElementById('qejService').value.trim(),
+      bay: document.getElementById('qejBay').value,
+      staff: document.getElementById('qejStaff').value
+    };
+    if (saveBtn) saveBtn.disabled = true;
+    try {
+      var res = await fetch('/api/jobcards/' + encodeURIComponent(id), {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        window.SW.closeModal('queueEditJobModal');
+        window.SW.showToast('Job card updated');
+        await loadQueue();
+        openCompletedJobModal(id); // back to the (refreshed) job card popup
+      } else {
+        var err = await res.json().catch(function () { return {}; });
+        alert('Error: ' + (err.message || 'Could not update job card.'));
+      }
+    } catch (err2) {
+      console.error(err2);
+      alert('A connection error occurred.');
+    } finally {
+      if (saveBtn) saveBtn.disabled = false;
+    }
+  });
+
   async function openCompletedJobModal(id) {
     if (!id) return;
     var rawId = String(id).trim();
@@ -532,6 +631,8 @@
     var footerEl = document.getElementById('completedJobModalFooter');
     if (footerEl) {
       var footerHtml = '<a class="btn" id="completedJobFullLink" href="/jobcards?id=' + encodeURIComponent(card.id) + '"><i class="ti ti-external-link"></i>Open in Job Cards</a>';
+      var isManagerUser = window.AUTH_USER_ROLE === 'manager' || localStorage.getItem('sw_user_role') === 'manager';
+      if (!isManagerUser) footerHtml += '<button type="button" class="btn" id="cjmEditBtn"><i class="ti ti-edit"></i>Edit</button>';
       footerHtml += '<span style="flex:1;"></span>';
       if (isWashing) {
         footerHtml += '<button type="button" class="btn btn-accent" id="cjmAdvanceBtn"><i class="ti ti-check"></i>Mark Completed</button>';
@@ -542,6 +643,9 @@
       }
       footerHtml += '<button type="button" class="btn" onclick="window.SW.closeModal(\'completedJobModal\')">Close</button>';
       footerEl.innerHTML = footerHtml;
+
+      var editJobBtn = document.getElementById('cjmEditBtn');
+      if (editJobBtn) editJobBtn.addEventListener('click', function () { openQueueEditJob(card); });
 
       var revBtn = document.getElementById('cjmRevertBtn');
       if (revBtn) {
@@ -789,6 +893,8 @@
           baysGrid.appendChild(el);
         });
       }
+
+      applyBayFilter();
 
       lastWaitingBookings = bookings.filter(function (b) {
         return b.status === 'waiting' || b.status === 'confirmed';
