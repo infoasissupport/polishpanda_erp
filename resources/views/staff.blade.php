@@ -15,7 +15,6 @@
       <div class="view-title">Staff Management</div>
     </div>
     <div class="styleFleallmainStaff" >
-      <button class="btn" id="exportStaffBtn"><i class="ti ti-download"></i>Export</button>
       <button class="btn btn-accent" id="addEmployeeBtn"><i class="ti ti-plus"></i>Add employee</button>
       <button class="btn btn-staff-secondaryWhite" id="dailyAttendanceBtn"><i class="ti ti-calendar-event"></i>Daily Attendance</button>
     </div>
@@ -115,14 +114,6 @@
       </table>
       <div class="stf-empty" id="staffEmptyState" style="display:none;">No staff match your search.</div>
     </div>
-    <div class="stf-pagination">
-      <span id="staffPageInfo"></span>
-      <div class="pagination-btns">
-        <button type="button" class="btn" id="staffPrevBtn"><i class="ti ti-chevron-down" style="transform:rotate(90deg);display:inline-block;"></i></button>
-        <div class="pagination-pages" id="staffPageNumbers"></div>
-        <button type="button" class="btn" id="staffNextBtn"><i class="ti ti-chevron-down" style="transform:rotate(-90deg);display:inline-block;"></i></button>
-      </div>
-    </div>
   </div>
   </div>
   </div>
@@ -166,6 +157,9 @@
             </select>
           </div>
           <div class="field"><label for="stfAge">Age</label><input type="number" id="stfAge" min="16" max="80" placeholder="e.g. 28"></div>
+          <div class="field"><label for="stfDob">Date of Birth</label><input type="date" id="stfDob" max="{{ now()->toDateString() }}"></div>
+        </div>
+        <div class="modal-row-3">
           <div class="field"><label for="stfMaritalStatus">Marital Status</label>
             <select id="stfMaritalStatus">
               <option value="">Select status</option>
@@ -175,10 +169,7 @@
               <option value="widowed">Widowed</option>
             </select>
           </div>
-        </div>
-        <div class="modal-row-3">
           <div class="field"><label for="stfHighestEducation">Highest Education</label><input type="text" id="stfHighestEducation" placeholder="e.g. B.Com, 12th Pass, Diploma"></div>
-          <div class="field"><label for="stfDob">Date of Birth</label><input type="date" id="stfDob" max="{{ now()->toDateString() }}"></div>
           <div class="field"><label for="stfJoinedAt">Joining Date</label><input type="date" id="stfJoinedAt"></div>
         </div>
         <div class="modal-row">

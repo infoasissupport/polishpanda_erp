@@ -247,14 +247,14 @@ flex-direction: column;
   #waitlist .cw-search,#completed .cw-search{max-width:none;}
 }
 @media all{ /* waitlist: card layout at every screen size (was tablets/phones only) */
-  #waitlistTableScroll{height:auto;overflow:visible;border:none;border-radius:0;background:transparent;}
+  #waitlistTableScroll{ margin-bottom: 0px; height:auto;overflow:visible;border:none;border-radius:0;background:transparent;}
   #waitlistTableScroll table,#waitlistTableScroll tbody,#waitlistTableScroll tr,#waitlistTableScroll td{display:block;width:100%;}
   #waitlistTableScroll thead{display:none;}
 
   #queueWaitlistRows tr.wl-row{
     display:grid;grid-template-columns:1fr 1fr;
     grid-template-areas:"vehicle vehicle" "customer service" "arrival wait" "actions actions";
-    gap:12px;background:#fff;border:1px solid #eef0f3;border-radius:14px;padding:14px;margin-bottom:10px;
+    gap:12px;background:#fff;border:1px solid #eef0f3;border-radius:14px;padding:14px;margin-bottom:0px;
   }
   #queueWaitlistRows tr.wl-row td{padding:0;border:none;width:auto;background:transparent!important;}
   #queueWaitlistRows tr.wl-row td.wl-td-num{display:none;}
@@ -534,7 +534,7 @@ margin-bottom: 0px!important; border: 1px #d6d6d6 dashed;
     border-top:1px solid #eef0f3;border-radius:0 0 10px 10px;background:#fafafb;padding:10px 12px 10px 18px;}
 }
 @media (max-width:1199px){
-  #queue .table-pagination{border:none;background:transparent;padding:14px 2px 2px;}
+  #queue .table-pagination{border:none;background:transparent;padding:0px 2px 2px;}
 }
 
 /* waitlist card: arrival shows the date above the time */
@@ -545,3 +545,107 @@ margin-bottom: 0px!important; border: 1px #d6d6d6 dashed;
 /* Edit Waitlist Entry: allow searchable service dropdown to extend cleanly */
 #editWaitlistModal .modal-body{overflow:visible;max-height:none;}
 #editWaitlistModal .svc-dropdown{max-height:220px;}
+
+/* Phones/tablets: section headers (Bays, Waitlist, …) on one row, no header icon */
+@media (max-width:767px){
+  #queue .q-section-icon{display:none !important;}
+  #queue .q-section-title{font-size:17px;gap:8px;}
+}
+
+/* Bays: status filter tabs (same look as the dashboard's Live Queue tabs) */
+#queue .q-tabs{display:flex;gap:5px;margin:-2px 0 12px;overflow-x:auto;scrollbar-width:none;}
+#queue .q-tabs::-webkit-scrollbar{display:none;}
+#queue .q-tab{
+  --t-ink:#344054;
+  display:inline-flex;align-items:center;gap:6px;flex-shrink:0;height:26px;padding:0 4px 0 10px;
+  border:1px solid #e4e7ec;border-radius:999px;background:#fff;color:#344054;
+  font:600 12px var(--font);cursor:pointer;transition:background-color .15s ease,border-color .15s ease,color .15s ease;
+}
+#queue .q-tab:hover{border-color:#d0d5dd;background:#f9fafb;}
+#queue .q-tab--washing{--t-ink:#16a34a;}
+#queue .q-tab--starting{--t-ink:#d97706;}
+#queue .q-tab--empty{--t-ink:#94a3b8;}
+#queue .q-tab-dot{width:6px;height:6px;border-radius:50%;background:var(--t-ink);}
+#queue .q-tab-count{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#f2f4f7;color:#475467;
+  display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;}
+#queue .q-tab.is-active{background:#101828;border-color:#101828;color:#fff;}
+#queue .q-tab.is-active .q-tab-count{background:rgba(255,255,255,.18);color:#fff;}
+@media (max-width:575px){
+  #queue .q-tabs{gap:4px;margin-bottom:10px;}
+  #queue .q-tab{flex:1 1 auto;justify-content:center;gap:5px;padding:0 3px 0 8px;font-size:11.5px;}
+  #queue .q-tab-dot{display:none;}
+  #queue .q-tab-count{min-width:17px;height:17px;font-size:10.5px;}
+}
+
+/* Bays: title and tabs share one row */
+#queue #washBays .q-section-head{flex-wrap:nowrap;gap:12px;}
+#queue #washBays .q-section-title{flex-shrink:0;}
+#queue #washBays .q-tabs{margin:0;min-width:0;justify-content:flex-end;}
+@media (max-width:575px){
+  #queue #washBays .q-section-head{gap:8px;}
+  #queue #washBays .q-section-title{font-size:16px;}
+  #queue #washBays .q-tabs{flex:1 1 auto;justify-content:flex-start;}
+  #queue #washBays .q-tab{flex:0 0 auto;height:24px;padding:0 3px 0 7px;font-size:11px;gap:4px;}
+  #queue #washBays .q-tab-count{min-width:16px;height:16px;padding:0 4px;font-size:10px;}
+}
+@media (max-width:575px){
+  #queue #washBays .q-section-head{gap:6px;}
+  #queue #washBays .q-tabs{gap:3px;}
+  #queue #washBays .q-tab{padding:0 2px 0 6px;font-size:10.5px;gap:3px;}
+  #queue #washBays .q-tab-count{min-width:15px;height:15px;padding:0 3px;font-size:9.5px;}
+}
+@media (max-width:374px){
+  #queue #washBays .q-section-title{font-size:15px;}
+  #queue #washBays .q-tab{font-size:10px;padding:0 2px 0 5px;}
+}
+
+/* Tablets/phones (≤1199px): hide the "Showing 1–2 of 2 waitlist entries" count */
+@media (max-width:1199px){
+  #queue #waitlistPageInfo{display:none !important;}
+  #queue #waitlistPageInfo + .pagination-btns{margin-left:auto;}
+}
+
+/* Waitlist: title + count and the search share one row on every screen */
+#queue #waitlist .q-section-head{flex-wrap:nowrap !important;gap:10px;}
+#queue #waitlist .q-section-title{flex-shrink:0;}
+#queue #waitlist .cw-search{flex:1 1 auto;min-width:0;width:auto !important;max-width:330px;margin-left:auto;}
+#queue #waitlist .cw-search input{min-width:0;text-overflow:ellipsis;}
+@media (max-width:575px){
+  #queue #waitlist .q-section-head{gap:8px;}
+  #queue #waitlist .q-section-title{font-size:16px;gap:6px;}
+  #queue #waitlist .cw-search{padding:0 10px;gap:6px;}
+  #queue #waitlist .cw-search input{font-size:12.5px;}
+}
+
+/* Completed works (≤1199px): Today / Total tabs as two equal 30px buttons, no icon, search full width below */
+@media (max-width:1199px){
+  #queue #completed .styleFleMain{flex-direction:column;align-items:stretch;gap:8px;}
+  #queue #completed .toolbar{width:100%;display:grid !important;grid-template-columns:1fr 1fr;gap:8px;margin:0;}
+  #queue #completed .cw-tab{
+    width:100%;height:30px;min-height:30px;padding:0 8px;gap:0;justify-content:center;
+    border-radius:5px;font-size:13px;line-height:1;
+  }
+  #queue #completed .cw-tab svg,#queue #completed .cw-tab i{display:none;}
+  #queue #completed .cw-search{width:100% !important;max-width:none;}
+}
+
+/* ≤1199px: the scroll area fills exactly the space between the header and the footer
+   (the fixed calc() height left an empty band at the bottom) */
+@media (max-width:1199px){
+  section#queue.view{display:flex !important;flex-direction:column;overflow:hidden;padding-bottom:6px !important;}
+  #queue .q-header{flex:0 0 auto;}
+  #queue .q-header + .fixedScrolldivCommon{flex:1 1 auto;min-height:0;height:auto !important;overflow-y:auto;padding-bottom:6px !important;}
+}
+
+/* Job card popup footer on phones: main action full width on top, "Open in Job Cards" + "Close" side by side */
+@media (max-width:767px){
+  #completedJobModalFooter{display:grid !important;grid-template-columns:1fr 1fr;gap:8px;}
+  #completedJobModalFooter > span{display:none;}
+  #completedJobModalFooter > .btn{width:100%;min-width:0;height:36px;justify-content:center;white-space:nowrap;padding:0 10px;}
+  #completedJobModalFooter > #cjmAdvanceBtn,
+  #completedJobModalFooter > #cjmRevertBtn{grid-column:1 / -1;order:-1;}
+}
+/* phones: Edit sits beside "Open in Job Cards"; Close takes its own row under them */
+@media (max-width:767px){
+  #completedJobModalFooter:has(#cjmEditBtn) > .btn:last-child{grid-column:1 / -1;}
+}

@@ -97,7 +97,7 @@
       ? 'Products ₹' + entered.toFixed(2) + ' are more than the ₹' + available.toFixed(2) + ' left after GST and the ' +
         scRate + '% service charge (₹' + serviceCharge.toFixed(2) + '). Lower the product prices or raise the service price.'
       : '';
-    productsHint.style.color = pricingError ? '#dc2626' : '';
+    productsHint.style.color = pricingError ? '#dc2626' : '#667085';
     productsHint.textContent = pricingError || (price > 0
       ? (scRate > 0 ? ('Service charge ' + scRate + '%: ₹' + serviceCharge.toFixed(2) + ' · ') : '') +
         'Available for products: ₹' + available.toFixed(2) + ' · Entered: ₹' + entered.toFixed(2)

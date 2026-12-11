@@ -880,7 +880,7 @@
         }).join('');
         combinedSum = round2(combinedSum);
         if (multiPayTitle) {
-          multiPayTitle.textContent = clientPending.length + ' Pending Washes for ' + (inv.customer || 'Client');
+          multiPayTitle.textContent = clientPending.length + ' Pending ' + (clientPending.length === 1 ? 'invoice' : 'invoices') + ' for ' + (inv.customer || 'Client');
         }
         if (multiPayTotal) {
           multiPayTotal.textContent = formatMoney(combinedSum);
@@ -888,6 +888,7 @@
         if (payAllBtnText) {
           payAllBtnText.textContent = 'Pay All ' + clientPending.length + ' Pending (' + formatMoney(combinedSum) + ')';
         }
+        syncMultiPayMethod();
         multiPayBox.style.display = 'block';
       } else {
         multiPayBox.style.display = 'none';
@@ -1051,6 +1052,73 @@
       invDateRangeMenu.classList.remove('open');
     });
   }
+
+  // ---- Custom range: presets, Clear, close button, backdrop / body state ----
+  (function () {
+    if (!invDateRangeMenu) return;
+    var presetsEl = document.getElementById('invRangePresets');
+    var clearBtn = document.getElementById('invDateClearBtn');
+    var closeBtn = document.getElementById('invRangeCloseBtn');
+    var backdrop = document.getElementById('invRangeBackdrop');
+
+    function isoDay(d) {
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    function closeMenu() { invDateRangeMenu.classList.remove('open'); }
+    function markPreset(key) {
+      if (!presetsEl) return;
+      presetsEl.querySelectorAll('button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-range') === key); });
+    }
+
+    if (presetsEl) {
+      presetsEl.addEventListener('click', function (e) {
+        var btn = e.target.closest('button[data-range]');
+        if (!btn) return;
+        var key = btn.getAttribute('data-range');
+        var today = new Date(); today.setHours(0, 0, 0, 0);
+        var from = new Date(today), to = new Date(today);
+        if (key === 'yesterday') { from.setDate(from.getDate() - 1); to = new Date(from); }
+        else if (key === '7d') { from.setDate(from.getDate() - 6); }
+        else if (key === '30d') { from.setDate(from.getDate() - 29); }
+        else if (key === 'month') { from = new Date(today.getFullYear(), today.getMonth(), 1); }
+        else if (key === 'lastmonth') { from = new Date(today.getFullYear(), today.getMonth() - 1, 1); to = new Date(today.getFullYear(), today.getMonth(), 0); }
+        if (dateFromInput) dateFromInput.value = isoDay(from);
+        if (dateToInput) dateToInput.value = isoDay(to);
+        markPreset(key);
+        activeFilter = 'custom';
+        if (customRangeChip) customRangeChip.classList.add('active');
+        currentPage = 1;
+        renderTable();
+      });
+    }
+    // typing a date by hand clears the preset highlight
+    [dateFromInput, dateToInput].forEach(function (inp) {
+      if (inp) inp.addEventListener('input', function () { markPreset(null); });
+    });
+
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function () {
+        if (dateFromInput) dateFromInput.value = '';
+        if (dateToInput) dateToInput.value = '';
+        markPreset(null);
+        activeFilter = 'all';
+        if (customRangeChip) customRangeChip.classList.remove('active');
+        closeMenu();
+        currentPage = 1;
+        renderTable();
+      });
+    }
+    if (closeBtn) closeBtn.addEventListener('click', closeMenu);
+    if (backdrop) backdrop.addEventListener('click', function (e) { e.stopPropagation(); closeMenu(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && invDateRangeMenu.classList.contains('open')) closeMenu();
+    });
+
+    // keep a body class in sync so CSS can show the backdrop / lift the toolbar above the footer
+    new MutationObserver(function () {
+      document.body.classList.toggle('pay-range-open', invDateRangeMenu.classList.contains('open'));
+    }).observe(invDateRangeMenu, { attributes: true, attributeFilter: ['class'] });
+  })();
 
   if (dateFromInput) {
     dateFromInput.addEventListener('change', function () {
@@ -1353,9 +1421,13 @@
       }
 
       var methodLabel = METHOD_LABEL[method] || method.toUpperCase();
-      if (!confirm('Mark all ' + clientPending.length + ' pending invoices for ' + (inv.customer || 'this client') + ' (Total: ' + formatMoney(combinedTotal) + ') as Paid via ' + methodLabel + '?')) {
-        return;
-      }
+      var okPayAll = await window.SW.confirm({
+        title: 'Mark all as Paid?',
+        message: 'All pending invoices for ' + (inv.customer || 'this client') + ' will be marked as paid.',
+        details: [['Invoices', clientPending.length + ' pending'], ['Payment method', methodLabel], ['Total amount', formatMoney(combinedTotal)]],
+        confirmText: 'Mark as Paid'
+      });
+      if (!okPayAll) return;
 
       payAllPendingBtn.disabled = true;
       try {
@@ -1456,7 +1528,13 @@
       if (window.AUTH_USER_ROLE === 'manager' || localStorage.getItem('sw_user_role') === 'manager') return;
       var inv = findInvoice(selectedId);
       if (!inv) return;
-      if (!confirm('Revert invoice ' + (inv.invoice_number || inv.id) + ' back to Pending status?')) return;
+      var okRevert = await window.SW.confirm({
+        title: 'Revert to Pending?',
+        message: 'Invoice ' + (inv.invoice_number || inv.id) + ' will go back to Pending status.',
+        confirmText: 'Revert',
+        tone: 'danger'
+      });
+      if (!okRevert) return;
       try {
         var res = await fetch('/api/invoices/' + inv.id, {
           method: 'POST',
@@ -2092,5 +2170,14 @@
       } catch (err) { console.error(err); }
     });
   }
+  function syncMultiPayMethod() {
+    var sel = document.getElementById('payMethodSelect');
+    var out = document.getElementById('clientMultiPayMethod');
+    if (!sel || !out) return;
+    var opt = sel.options[sel.selectedIndex];
+    out.textContent = opt ? opt.text : (sel.value || 'Cash');
+  }
+  var payMethodSelEl = document.getElementById('payMethodSelect');
+  if (payMethodSelEl) payMethodSelEl.addEventListener('change', syncMultiPayMethod);
   loadInvoices();
 })();

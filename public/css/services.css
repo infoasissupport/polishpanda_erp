@@ -360,3 +360,110 @@ color: var(--accent)!important;
 :is(#services,#products) .service-status--top::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;}
 :is(#services,#products) .service-status--top.active{background:#ecfdf3;color:#15803d;}
 :is(#services,#products) .service-status--top.inactive{background:#f2f4f7;color:#475467;}
+
+/* Tablet -> mobile: [Title ........ toggle][Add]  /  [search full width] */
+@media (max-width:1199px){
+  :is(#services,#products) .svc-toolbar{display:grid !important;grid-template-columns:minmax(0,1fr) auto auto !important;align-items:center;gap:10px 8px !important;}
+  :is(#services,#products) .sortedByFlex{display:contents !important;}
+  :is(#services,#products) .svc-toolbar .view-header{grid-column:1;grid-row:1;min-width:0;}
+  :is(#services,#products) .svc-toolbar .view-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  :is(#services,#products) .svc-view-toggle{grid-column:2;grid-row:1;height:38px;box-sizing:border-box;padding:2px !important;border-radius:5px !important;align-items:center;}
+  :is(#services,#products) .svc-view-btn{width:32px !important;height:32px !important;border-radius:4px !important;}
+  :is(#services,#products) #addServiceBtn,:is(#services,#products) #addProductBtn{grid-column:3;grid-row:1;height:38px !important;padding:0 14px !important;border-radius:5px !important;font-size:13px;box-shadow:none;margin:0;}
+  :is(#services,#products) .svc-search-box{grid-column:1 / -1;grid-row:2;width:100%;max-width:none !important;margin:0;}
+}
+@media (max-width:767px){
+  :is(#services,#products) .svc-toolbar .view-title{font-size:22px !important;}
+}
+
+/* Tablet -> mobile: compact service/product cards, 5px corners */
+@media (max-width:1199px){
+  :is(#services,#products) .svc-grid{gap:8px !important;}
+  :is(#services,#products) .service-card{padding:10px 12px !important;border-radius:5px !important;box-shadow:0 1px 3px rgba(16,24,40,.06) !important;}
+  :is(#services,#products) .service-card::before{display:none;}
+  :is(#services,#products) .service-card-top{align-items:center;gap:8px;}
+  :is(#services,#products) .service-status--top{padding:3px 8px !important;font-size:11px !important;border-radius:5px !important;gap:5px !important;}
+  :is(#services,#products) .service-status--top::before{width:6px;height:6px;}
+  :is(#services,#products) .service-price{padding:3px 8px !important;font-size:13px !important;border-radius:5px !important;}
+  :is(#services,#products) .service-name-row{margin-top:8px !important;}
+  :is(#services,#products) .service-name{font-size:14px !important;line-height:1.3;}
+  :is(#services,#products) .service-desc{font-size:12px !important;margin:2px 0 8px !important;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  :is(#services,#products) .service-meta{gap:5px !important;}
+  :is(#services,#products) .service-meta span{padding:3px 8px !important;border-radius:5px !important;font-size:11.5px;gap:4px !important;}
+  :is(#services,#products) .service-meta i{font-size:13px !important;}
+  :is(#services,#products) .service-actions{padding-top:8px !important;margin-top:8px !important;gap:6px !important;}
+  :is(#services,#products) .service-actions .btn{height:32px !important;border-radius:5px !important;font-size:12.5px !important;box-shadow:none !important;}
+}
+
+/* Service form on phones: Price | Service Charge and Duration | Staff stay two columns */
+@media (max-width:767px){
+  #serviceForm .modal-row[style*="grid-template-columns:1fr 1fr"]{grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;gap:10px !important;}
+  #serviceForm .modal-row[style*="grid-template-columns:1fr 1fr"] .field{min-width:0;}
+  #serviceForm .modal-row[style*="grid-template-columns:1fr 1fr"] label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+}
+
+/* Service form on phones: aligned buttons */
+@media (max-width:767px){
+  /* "+ Add from existing" select + Custom item on one row */
+  #serviceForm #svcProductQuickSelect{flex:1 1 auto;min-width:0;max-width:none !important;width:auto;height:36px !important;border-radius:5px !important;}
+  #serviceForm #svcProductQuickSelect + #svcAddCustomProdRowBtn{flex:0 0 auto;}
+  #serviceForm #svcAddCustomProdRowBtn{height:36px !important;padding:0 12px !important;border-radius:5px !important;white-space:nowrap;font-size:12.5px !important;}
+  #serviceForm div:has(> #svcProductQuickSelect){width:100%;}
+  #serviceForm div:has(> div > #svcProductQuickSelect){flex-direction:column;align-items:stretch !important;gap:8px;}
+
+  /* product row: [name ......... del] / [qty][price][hsn] */
+  #serviceForm .svc-prod-row{grid-template-columns:repeat(3,minmax(0,1fr)) 34px !important;gap:6px !important;padding:8px !important;border-radius:5px;}
+  #serviceForm .svc-prod-row .svc-prod-name{grid-column:1 / 4 !important;grid-row:1;}
+  #serviceForm .svc-prod-row .svc-prod-del-btn{grid-column:4;grid-row:1;width:34px;height:34px;border-radius:5px;}
+  #serviceForm .svc-prod-row .svc-prod-qty{grid-column:1;grid-row:2;}
+  #serviceForm .svc-prod-row .svc-prod-price{grid-column:2;grid-row:2;}
+  #serviceForm .svc-prod-row .svc-prod-hsn{grid-column:3 / 5;grid-row:2;}
+  #serviceForm .svc-prod-row input{border-radius:5px;padding:0 8px;}
+
+  /* footer: Cancel | Save, Delete full width below */
+  #serviceModal .modal-footer{display:grid !important;grid-template-columns:1fr 1fr;gap:8px;padding:10px 12px !important;}
+  #serviceModal .modal-footer .btn{width:100%;height:38px;margin:0 !important;padding:0 8px;justify-content:center;white-space:nowrap;font-size:13px;border-radius:5px;}
+  #serviceModal #deleteServiceBtn{grid-column:1 / -1;grid-row:2;}
+}
+@media (max-width:767px){
+  #serviceModal #deleteServiceBtn{background:#fff !important;color:#dc2626 !important;border:1px solid #fca5a5 !important;}
+}
+
+/* Service form: never wider than the popup (no sideways scroll) */
+#serviceForm .modal-body{grid-template-columns:minmax(0,1fr) !important;overflow-x:hidden !important;}
+#serviceForm .modal-body > *{min-width:0;max-width:100%;}
+#serviceForm .svc-products-section div{min-width:0;}
+#serviceForm .svc-products-section div[style*="font-size: 11.5px"]{white-space:normal;overflow-wrap:anywhere;}
+
+/* List view on tablet/mobile: no big gaps between rows */
+@media (max-width:1199px){
+  :is(#services,#products) .svc-grid.list-view .service-card{flex-direction:column !important;align-items:stretch !important;gap:0 !important;padding:10px 12px !important;}
+  :is(#services,#products) .svc-grid.list-view .service-name-row{margin-top:6px !important;flex-wrap:wrap;gap:4px 8px;}
+  :is(#services,#products) .svc-grid.list-view .service-desc{display:-webkit-box !important;margin:2px 0 6px !important;}
+  :is(#services,#products) .svc-grid.list-view .service-meta{margin:0 !important;flex:0 0 auto !important;}
+  :is(#services,#products) .svc-grid.list-view .service-actions{margin-top:8px !important;padding-top:8px !important;border-top:1px dashed #e6e8ec !important;}
+  :is(#services,#products) .svc-grid.list-view .service-actions .btn{flex:1 1 0 !important;width:auto !important;}
+}
+
+/* Phones: no grid/list toggle — title | Add button, search below */
+@media (max-width:767px){
+  :is(#services,#products) .svc-view-toggle{display:none !important;}
+  :is(#services,#products) .svc-toolbar{grid-template-columns:minmax(0,1fr) auto !important;}
+  :is(#services,#products) #addServiceBtn,:is(#services,#products) #addProductBtn{grid-column:2 !important;}
+}
+
+/* Product form on phones: Price | Stock and HSN | Unit in two columns */
+@media (max-width:767px){
+  #productForm .modal-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;gap:10px !important;}
+  #productForm .modal-row .field{min-width:0;}
+  #productForm .modal-row label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+}
+#productForm .modal-body{grid-template-columns:minmax(0,1fr) !important;overflow-x:hidden !important;}
+#productForm .modal-body > *{min-width:0;max-width:100%;}
+
+/* Product popup footer on phones: Cancel | Save, Delete full width below */
+@media (max-width:767px){
+  #productModal .modal-footer{display:grid !important;grid-template-columns:1fr 1fr;gap:8px;padding:10px 12px !important;}
+  #productModal .modal-footer .btn{width:100%;height:38px;margin:0 !important;padding:0 8px;justify-content:center;white-space:nowrap;font-size:13px;border-radius:5px;}
+  #productModal #deleteProductBtn{grid-column:1 / -1;grid-row:2;background:#fff !important;color:#dc2626 !important;border:1px solid #fca5a5 !important;}
+}

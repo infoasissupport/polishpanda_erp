@@ -17,8 +17,8 @@
 
     </div>
     <div class="dash-hero-actions">
-      <button type="button" class="btn dash-hero-btn dash-hero-btn--outline" id="newProductBtn"><i class="ti ti-plus"></i>New Product</button>
-      <button class="btn btn-accent dash-hero-btn" id="newBookingBtn"><i class="ti ti-plus"></i>New Appointment</button>
+      <button type="button" class="btn dash-hero-btn dash-hero-btn--outline" id="newProductBtn"><i class="ti ti-plus"></i><span class="dash-btn-new">New </span>Product</button>
+      <button class="btn btn-accent dash-hero-btn" id="newBookingBtn"><i class="ti ti-plus"></i><span class="dash-btn-new">New </span>Appointment</button>
     </div>
   </div>
   <div class="fixedScrolldivCommon">
@@ -36,7 +36,6 @@
         <div class="dash-stat-label">Today's Wash</div>
         <div class="dash-kpi-line">
           <div class="dash-stat-value" id="kpiTodayBookings">—</div>
-          <div class="dash-kpi-delta" id="kpiTodayBookingsDelta"></div>
         </div>
       </div>
       <span class="dash-kpi-go" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6l-6 6"/></svg></span>
@@ -50,7 +49,6 @@
         <div class="dash-kpi-line">
           <div class="dash-stat-value" id="kpiCarsWaiting">—</div>
         </div>
-        <div class="dash-stat-sub">Live Now</div>
       </div>
       <span class="dash-kpi-go" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6l-6 6"/></svg></span>
     </div>
@@ -62,7 +60,6 @@
         <div class="dash-stat-label">Completed Today</div>
         <div class="dash-kpi-line">
           <div class="dash-stat-value" id="kpiCompletedToday">—</div>
-          <div class="dash-kpi-delta" id="kpiCompletedTodayDelta"></div>
         </div>
       </div>
       <span class="dash-kpi-go" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6l-6 6"/></svg></span>
@@ -75,7 +72,6 @@
         <div class="dash-stat-label">Revenue Today</div>
         <div class="dash-kpi-line">
           <div class="dash-stat-value" id="kpiRevenueToday">—</div>
-          <div class="dash-kpi-delta" id="kpiRevenueTodayDelta"></div>
         </div>
       </div>
       <span class="dash-kpi-go" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6l-6 6"/></svg></span>
@@ -89,7 +85,6 @@
       <div class="dash-stat-body">
         <div class="dash-stat-label">Revenue This Week</div>
         <div class="dash-kpi-line"><div class="dash-stat-value" id="kpiRevenueWeekly">—</div></div>
-        <div class="dash-stat-sub">Last 7 days</div>
       </div>
       <span class="dash-kpi-go" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6l-6 6"/></svg></span>
     </div>
@@ -100,7 +95,6 @@
       <div class="dash-stat-body">
         <div class="dash-stat-label">Revenue This Month</div>
         <div class="dash-kpi-line"><div class="dash-stat-value" id="kpiRevenueMonthly">—</div></div>
-        <div class="dash-stat-sub">This month</div>
       </div>
       <span class="dash-kpi-go" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6l-6 6"/></svg></span>
     </div>
@@ -111,7 +105,6 @@
       <div class="dash-stat-body">
         <div class="dash-stat-label">Pending Payments</div>
         <div class="dash-kpi-line"><div class="dash-stat-value" id="kpiPendingPayments">—</div></div>
-        <div class="dash-stat-sub"><span id="kpiPendingDeltaText">0 invoices</span></div>
       </div>
       <span class="dash-kpi-go" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6l-6 6"/></svg></span>
     </div>
@@ -123,6 +116,7 @@
         <span class="dash-panel-title"><span class="dash-panel-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5.2 10.2 6.9 5.6A2.4 2.4 0 0 1 9.1 4h5.8a2.4 2.4 0 0 1 2.2 1.6l1.7 4.6A2.6 2.6 0 0 1 21 12.8V17a1 1 0 0 1-1 1h-1v1.2a1.3 1.3 0 0 1-2.6 0V18H7.6v1.2a1.3 1.3 0 0 1-2.6 0V18H4a1 1 0 0 1-1-1v-4.2a2.6 2.6 0 0 1 2.2-2.6zm2.1-.2h9.4l-1.3-3.6a.9.9 0 0 0-.8-.6H9.4a.9.9 0 0 0-.8.6L7.3 10zM7 15.2a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6zm10 0a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6z"/></svg></span>Live Queue</span>
         <a class="dash-outline-btn" href="/queue">Open Queue <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6l-6 6"/></svg></a>
       </div>
+      <div class="dash-qtabs" id="dashQueueFilters" role="tablist" aria-label="Filter queue by status"></div>
       <div class="dash-queue-wrap">
         <div class="dash-queue-list" id="dashboardQueueRows"></div>
         <div class="dash-empty dash-empty--queue" id="dashQueueEmpty">
@@ -238,7 +232,7 @@
         <div class="field"><label for="nbNotes">Notes</label><textarea id="nbNotes" placeholder="Notes"></textarea></div>
 
         <!-- Optional Follow-up Reminder Section -->
-        <div class="field" style="margin-top:14px;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;">
+        <div class="field" style="padding:12px 12px;border:1px solid #e2e8f0;border-radius:5px;">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
             <label style="font-weight:600;color:#0f172a;display:flex;align-items:center;gap:6px;margin:0;font-size:13px;">
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent,#d97706);flex-shrink:0;" aria-hidden="true"><path d="M10 5a2 2 0 0 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6"/><path d="M9 17v1a3 3 0 0 0 6 0v-1"/><path d="M21 6.727a11.05 11.05 0 0 0 -2.794 -3.727"/><path d="M3 6.727a11.05 11.05 0 0 1 2.792 -3.727"/></svg>
@@ -246,7 +240,7 @@
             </label>
             <span style="font-size:11px;color:#64748b;">Notifies only when job card is completed</span>
           </div>
-          <div class="modal-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:8px;">
+          <div class="modal-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:0px;">
             <div class="field" style="margin-bottom:0;">
               <label for="nbReminderType" style="font-size:12px;color:#475569;">Reminder Timing</label>
               <select id="nbReminderType">

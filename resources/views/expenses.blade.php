@@ -19,10 +19,7 @@
       </div>
     </div>
     <div class="exp-header-actions">
-      <button class="btn" id="exportExpensesBtn">
-        <i class="ti ti-download"></i>Export
-      </button>
-      <button class="btn btn-accent" id="newExpenseBtn"><i class="ti ti-plus"></i>New Expense</button>
+      <button class="btn btn-accent" id="newExpenseBtn"><i class="ti ti-plus"></i><span class="exp-btn-new">New </span>Expense</button>
       <select id="expGlobalDateFilter" class="inputMainall" aria-label="Filter by date range" >
      
         <option value="today">Today</option>
@@ -43,27 +40,11 @@
       </div>
     </div>
     <div class="exp-kpi">
-      <div class="exp-kpi-icon" style="background:#ECFDF5;color:#059669;"><i class="ti ti-tags"></i></div>
-      <div class="exp-kpi-body">
-        <div class="exp-kpi-label">Total Categories</div>
-        <div class="exp-kpi-value" id="expKpiCategories">0</div>
-        <div class="exp-kpi-sub">Active</div>
-      </div>
-    </div>
-    <div class="exp-kpi">
       <div class="exp-kpi-icon" style="background:#F5F3FF;color:#7C3AED;"><i class="ti ti-chart-line"></i></div>
       <div class="exp-kpi-body">
         <div class="exp-kpi-label">This Month</div>
         <div class="exp-kpi-value" id="expKpiThisMonth">₹0</div>
         <div class="exp-kpi-sub" id="expKpiThisMonthSub">0 Expenses</div>
-      </div>
-    </div>
-    <div class="exp-kpi">
-      <div class="exp-kpi-icon" style="background:#FFF7ED;color:#C2410C;"><i class="ti ti-calendar-stats"></i></div>
-      <div class="exp-kpi-body">
-        <div class="exp-kpi-label">Last Month</div>
-        <div class="exp-kpi-value" id="expKpiLastMonth">₹0</div>
-        <div class="exp-kpi-sub" id="expKpiLastMonthSub">0 Expenses</div>
       </div>
     </div>
     <div class="exp-kpi">
@@ -103,19 +84,30 @@
           <option value="other">Other</option>
         </select>
       </label>
-      <label class="exp-filter-field exp-field" for="expBranchFilter">
-        <svg class="exp-field-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
-        <select id="expBranchFilter" aria-label="Filter by branch">
-          <option value="all">All branches</option>
-        </select>
-      </label>
       <div class="dropdown exp-date-range" id="expDateRangeDropdown">
         <div class="exp-date-range-btn" id="expDateRangeBtn" role="button" tabindex="0"><svg class="exp-field-icon-inline" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="17" rx="2.5"/><path d="M8 2.5v4M16 2.5v4M3 10h18M8 14h.01M12 14h.01M16 14h.01"/></svg><span id="expDateRangeLabel">Select date range</span><i class="ti ti-chevron-down"></i></div>
-        <div class="dropdown-menu" id="expDateRangeMenu">
-          <div class="dropdown-header">Custom Range</div>
-          <div class="field"><label for="expDateFrom">From</label><input type="date" id="expDateFrom"></div>
-          <div class="field"><label for="expDateTo">To</label><input type="date" id="expDateTo"></div>
-          <button type="button" class="btn btn-accent" id="expDateApplyBtn" style="width:100%;margin-top:4px;">Apply</button>
+        <div class="inv-range-backdrop" id="expRangeBackdrop" aria-hidden="true"></div>
+        <div class="dropdown-menu inv-range-menu" id="expDateRangeMenu" role="dialog" aria-label="Custom date range">
+          <div class="inv-range-head">
+            <span class="inv-range-title">Custom Range</span>
+            <button type="button" class="inv-range-close" id="expRangeCloseBtn" aria-label="Close"><i class="ti ti-x"></i></button>
+          </div>
+          <div class="inv-range-presets" id="expRangePresets">
+            <button type="button" data-range="today">Today</button>
+            <button type="button" data-range="yesterday">Yesterday</button>
+            <button type="button" data-range="7d">Last 7 days</button>
+            <button type="button" data-range="30d">Last 30 days</button>
+            <button type="button" data-range="month">This month</button>
+            <button type="button" data-range="lastmonth">Last month</button>
+          </div>
+          <div class="inv-range-fields">
+            <div class="field"><label for="expDateFrom">From</label><input type="date" id="expDateFrom"></div>
+            <div class="field"><label for="expDateTo">To</label><input type="date" id="expDateTo"></div>
+          </div>
+          <div class="inv-range-actions">
+            <button type="button" class="btn inv-range-clear" id="expDateClearBtn">Clear</button>
+            <button type="button" class="btn btn-accent" id="expDateApplyBtn">Apply</button>
+          </div>
         </div>
       </div>
       <button type="button" class="btn exp-btn-clear" id="expClearFilters"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3.9L4 8.5"/><path d="M4 3.5v5h5"/><path d="M4 13a8 8 0 0 0 14.9 3.9l1.1-1.4"/><path d="M20 20.5v-5h-5"/></svg>Clear</button>
@@ -129,7 +121,7 @@
             <th class="exp-sortable" data-sort="expense_date">Date <svg class="exp-sort-icon" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9l4-4 4 4"/><path d="M16 15l-4 4-4-4"/></svg></th>
             <th class="exp-sortable" data-sort="name">Name / Details <svg class="exp-sort-icon" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9l4-4 4 4"/><path d="M16 15l-4 4-4-4"/></svg></th>
             <th class="exp-sortable" data-sort="category">Category <svg class="exp-sort-icon" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9l4-4 4 4"/><path d="M16 15l-4 4-4-4"/></svg></th>
-            <th class="exp-sortable" data-sort="branch">Branch <svg class="exp-sort-icon" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9l4-4 4 4"/><path d="M16 15l-4 4-4-4"/></svg></th>
+            <th class="exp-sortable exp-col-branch" data-sort="branch">Branch <svg class="exp-sort-icon" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9l4-4 4 4"/><path d="M16 15l-4 4-4-4"/></svg></th>
             <th class="exp-sortable" data-sort="amount">Amount <svg class="exp-sort-icon" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9l4-4 4 4"/><path d="M16 15l-4 4-4-4"/></svg></th>
             <th class="exp-sortable" data-sort="notes">Notes <svg class="exp-sort-icon" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 9l4-4 4 4"/><path d="M16 15l-4 4-4-4"/></svg></th>
             <th>Action</th>
@@ -173,9 +165,9 @@
               <option value="other" selected>Other Expense</option>
             </select>
           </div>
-          <div class="field">
+          <div class="field exp-branch-field" style="display:none;">
             <label for="expBranch">Branch</label>
-            <select id="expBranch" required>
+            <select id="expBranch">
               <!-- Populated dynamically -->
             </select>
           </div>
@@ -197,7 +189,7 @@
         </div>
 
         <!-- Inventory Item Dropdown (Visible only for Inventory Purchase Category) -->
-        <div class="field" id="expInventoryRow" style="display:none; margin-bottom: 14px;">
+        <div class="field" id="expInventoryRow" style="display:none; margin-bottom: 0px;">
           <label for="expInventory">Select Inventory Item</label>
           <select id="expInventory">
             <option value="">-- Select Inventory Item --</option>

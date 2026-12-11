@@ -91,11 +91,28 @@
         <div class="dropdown pay-filter-field" id="customRangeDropdown">
           <span class="pay-filter-label sr-only">Date Range</span>
           <div class="chip" data-filter="custom" id="customRangeChip"><svg class="pay-cal-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="17" rx="2.5"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/></svg>Custom Range <i class="ti ti-chevron-down"></i></div>
-          <div class="dropdown-menu" id="invDateRangeMenu">
-            <div class="dropdown-header">Custom Range</div>
-            <div class="field"><label for="invDateFrom">From</label><input type="date" id="invDateFrom"></div>
-            <div class="field"><label for="invDateTo">To</label><input type="date" id="invDateTo"></div>
-            <button type="button" class="btn btn-accent" id="invDateApplyBtn" style="width:100%;margin-top:4px;">Apply</button>
+          <div class="inv-range-backdrop" id="invRangeBackdrop" aria-hidden="true"></div>
+          <div class="dropdown-menu inv-range-menu" id="invDateRangeMenu" role="dialog" aria-label="Custom date range">
+            <div class="inv-range-head">
+              <span class="inv-range-title">Custom Range</span>
+              <button type="button" class="inv-range-close" id="invRangeCloseBtn" aria-label="Close"><i class="ti ti-x"></i></button>
+            </div>
+            <div class="inv-range-presets" id="invRangePresets">
+              <button type="button" data-range="today">Today</button>
+              <button type="button" data-range="yesterday">Yesterday</button>
+              <button type="button" data-range="7d">Last 7 days</button>
+              <button type="button" data-range="30d">Last 30 days</button>
+              <button type="button" data-range="month">This month</button>
+              <button type="button" data-range="lastmonth">Last month</button>
+            </div>
+            <div class="inv-range-fields">
+              <div class="field"><label for="invDateFrom">From</label><input type="date" id="invDateFrom"></div>
+              <div class="field"><label for="invDateTo">To</label><input type="date" id="invDateTo"></div>
+            </div>
+            <div class="inv-range-actions">
+              <button type="button" class="btn inv-range-clear" id="invDateClearBtn">Clear</button>
+              <button type="button" class="btn btn-accent" id="invDateApplyBtn">Apply</button>
+            </div>
           </div>
         </div>
         <button type="button" class="btn btn-accent pay-search-btn" id="invoiceSearchBtn"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6"/></svg>Search</button>
@@ -191,7 +208,7 @@
           <button class="btn btn-accent" id="markAsPaidBtn" style="height:36px;"><i class="ti ti-check"></i>Mark as Paid</button>
         </div>
         </div>
-        <div class="inv-pay-group" id="invPaymentDateGroup" style="display:none;margin-top:6px;">
+        <div class="inv-pay-group inv-pay-date-box" id="invPaymentDateGroup" style="display:none;">
           <label for="invPaymentDateInput" style="font-size:12px;color:#92400e;display:flex;align-items:center;gap:6px;font-weight:600;">
             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#d97706;"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect><line x1="16" x2="16" y1="2" y2="6"></line><line x1="8" x2="8" y1="2" y2="6"></line><line x1="3" x2="21" y1="10" y2="10"></line></svg>
             Payment Date <span style="font-size:11px;font-weight:500;color:#b45309;">(Previous Day Appointment)</span>
@@ -207,29 +224,30 @@
           <input type="number" id="splitUpiInput" placeholder="UPI Amount" style="flex:1;height:36px;border-radius:10px;border:1px solid #C9D3E2;background:#fff;color:#172033;padding:0 8px;font-size:13px;" min="0">
         </div>
         <div id="splitErrorMsg" style="display:none; color:#EF4444; font-size:12px; margin-bottom:8px;">Total does not match the invoice amount.</div>
-
-        <div class="inv-multi-pay-box" id="clientMultiPayBox" style="display:none;">
+  <div class="inv-multi-pay-box inv-multi-pay-box--panel" id="clientMultiPayBox" style="display:none;">
           <div class="inv-multi-pay-head">
-            <span class="inv-multi-pay-title" id="clientMultiPayTitle">Pending Washes for Client</span>
+            <span class="inv-multi-pay-title" id="clientMultiPayTitle">Pending invoices for Client</span>
             <span class="inv-multi-pay-total mono" id="clientMultiPayTotal">₹0.00</span>
           </div>
           <div class="inv-multi-pay-list" id="clientMultiPayList"></div>
+          <div class="inv-multi-pay-foot"><span class="inv-multi-pay-method">Payment method: <strong id="clientMultiPayMethod">Cash</strong> <small>(change it in the invoice preview)</small></span>
           <button type="button" class="btn inv-multi-pay-btn" id="payAllPendingBtn">
-            <i class="ti ti-checks"></i><span id="payAllPendingBtnText">Pay All Pending</span>
-          </button>
+            <span id="payAllPendingBtnText">Pay All Pending</span>
+          </button></div>
         </div>
+
       </div>
 
       <div class="inv-preview-payment inv-receipt-panel" id="paidReceiptContainer" style="display:none;">
         <div class="inv-receipt-panel-head">
           <div>
-            <div class="inv-receipt-panel-title"><i class="ti ti-receipt"></i><span id="paidReceiptTitle">Payment Receipt</span></div>
+            <div class="inv-receipt-panel-title"><i class="ti ti-receipt-tax"></i><span id="paidReceiptTitle">Payment Receipt</span></div>
             <div class="inv-receipt-panel-sub" id="paidReceiptSub">Combined multi-wash receipt</div>
           </div>
         </div>
         <div class="inv-receipt-panel-actions">
           <button type="button" class="btn inv-btn-whatsapp" id="receiptWhatsappBtn"><i class="ti ti-brand-whatsapp"></i>WhatsApp Receipt</button>
-          <button type="button" class="btn inv-btn-pdf" id="receiptPdfBtn"><i class="ti ti-file-type-pdf"></i>Receipt PDF</button>
+          <button type="button" class="btn inv-btn-pdf" id="receiptPdfBtn"><i class="ti ti-file-download"></i>Receipt PDF</button>
         </div>
       </div>
 

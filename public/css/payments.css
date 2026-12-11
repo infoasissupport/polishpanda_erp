@@ -233,7 +233,7 @@ overflow: auto;
   #payments .table-pagination{margin-top:4px;background:#fff;border:1px solid #eef0f3;border-radius:12px;flex-wrap:wrap;gap:10px;}
 
   /* cards side by side when the list column is wide enough */
-  #payments .table-scroll tbody#invoiceTableBody{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;align-items:stretch;}
+  #payments .table-scroll tbody#invoiceTableBody{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;align-items:stretch;}
   #invoiceTableBody tr:not([data-id]):not(:has(td.inv-id)){grid-column:1 / -1;}
 
   #invoiceTableBody tr{
@@ -329,7 +329,7 @@ section#payments .view-header{
 }
 @media (max-width: 1350px){
   #payments .pay-kpi-grid{
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
     gap: 10px;
   }
 }
@@ -470,7 +470,7 @@ section#payments .view-header{
 #payments .paymentsCommonMainAll > .card{
   position:relative;overflow:hidden;padding:0;border:1px solid #ccc;
   border-radius:10px;background:#fff;
-  box-shadow:0 12px 28px -20px rgba(16,24,40,.35);align-self:start;
+align-self:start;
 }
 /* header band */
 #payments .paymentsCommonMainAll > .card > .card-title{
@@ -486,7 +486,7 @@ margin: 0;
 #payments .inv-preview-heading svg{width:38px;height:38px;padding:8px;border-radius:11px;background:#fdecec;box-sizing:border-box;}
 #payments .inv-gst-badge{border-radius:999px;padding:5px 12px;font-weight:700;border:1px solid #f8d0d0;background:#fff;}
 #payments .inv-preview-meta{margin: 0;
-  padding: 0 20px 10px 60px;
+padding: 0 9px 10px 11px;
   font-size: 12.5px;
   color: #667085;}
 
@@ -575,14 +575,14 @@ margin: 0;
 /* ---- Toolbar: search, status, custom range, Search button ---- */
 #payments .toolbar{gap:10px;padding:14px;align-items:center;}
 #payments .toolbar input[placeholder^="Search" i]{
-  height:44px;max-width:none;flex:1 1 260px;border-radius:12px;padding-left:44px;font-size:13.5px;
+  height:44px;max-width:none;flex:1 1 260px;border-radius:8px;padding-left:44px;font-size:13.5px;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='M21 21l-6-6'/%3E%3C/svg%3E");
   background-position:15px center;background-size:18px 18px;
 }
 #payments .toolbar input[placeholder^="Search" i]:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(227,18,27,.12);}
-#payments .toolbar .pay-filter-field select{height:44px;min-width:130px;border-radius:12px;font-weight:600;}
-#payments #customRangeChip{height:44px;border-radius:12px;padding:0 14px;font-weight:500;}
-#payments .pay-search-btn{height:44px;padding:0 18px;border-radius:12px;font-size:14px;font-weight:600;gap:8px;box-shadow:0 8px 18px -10px rgba(227,18,27,.8);}
+#payments .toolbar .pay-filter-field select{height:44px;min-width:130px;border-radius:8px;font-weight:600;}
+#payments #customRangeChip{height:44px;border-radius:8px;padding:0 14px;font-weight:500;}
+#payments .pay-search-btn{height:44px;padding:0 18px;border-radius:8px;font-size:14px;font-weight:600;gap:8px;box-shadow:0 8px 18px -10px rgba(227,18,27,.8);}
 @media (max-width:1199px){
   #payments .toolbar{flex-wrap:wrap;}
   #payments .toolbar input[placeholder^="Search" i]{flex-basis:100%;}
@@ -608,7 +608,7 @@ margin: 0;
 #payments .paymentsCommonMainAll > .card > .card-title{padding:10px 10px 4px;background:linear-gradient(180deg,#fff4f4 0%,#fff 100%);}
 #payments .inv-preview-heading{font-size:20px;gap:12px;}
 #payments .inv-preview-heading svg{width:48px;height:48px;padding:11px;border-radius:14px;}
-#payments .inv-preview-meta{padding:0 20px 14px 80px;margin-top:-14px;font-size:13px;}
+
 #payments .inv-gst-badge{padding:6px 14px;border-radius:10px;border:1.5px solid #f3b4b4;color:var(--accent);background:#fff;}
 
 #payments .inv-preview-party{padding:0;gap:10px;background:transparent;border:none;}
@@ -735,3 +735,313 @@ margin: 0;
 .inv-receipt-modal-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:#0A6C94;color:#fff;font-size:12.5px;font-weight:700;margin-bottom:8px;}
 .inv-receipt-modal-amt{font-size:26px;font-weight:800;color:#0F172A;line-height:1.2;}
 .inv-receipt-modal-meta{font-size:13px;color:#475467;margin-top:6px;}
+
+/* Search / filter bar: no outer box (no padding, border or shadow) */
+#payments .toolbar{padding:0 !important;border:none !important;box-shadow:none !important;background:transparent !important;border-radius:0 !important;}
+
+/* Invoice Preview header: no icon; the meta line lines up with the title */
+#payments .inv-preview-heading > svg{display:none !important;}
+
+
+/* ==========================================================================
+   Invoice Preview (right panel): compact — less height, tighter spacing, smaller type
+   ========================================================================== */
+#payments .paymentsCommonMainAll > .card > .card-title{padding:8px 10px 0 !important;}
+#payments .inv-preview-heading{font-size:17px !important;}
+#payments .inv-preview-meta{font-size:12px !important;padding-bottom:8px !important;}
+
+#payments .inv-preview-party{margin-bottom:8px !important;}
+#payments .inv-party{padding:7px 10px !important;gap:8px !important;}
+#payments .inv-party-avatar{width:26px !important;height:26px !important;border-radius:7px !important;}
+#payments .inv-party-avatar svg{width:14px !important;height:14px !important;}
+#payments .inv-party-name{font-size:13px !important;}
+#payments .inv-party-sub{font-size:11.5px !important;}
+
+#payments .inv-svc-head{padding:0 10px 6px !important;font-size:14px !important;gap:8px !important;}
+#payments .inv-svc-head .mono{font-size:15px !important;}
+
+#payments .inv-items{margin:0 10px 8px !important;}
+#payments .inv-items-head,#payments .inv-item-row{padding:7px 10px !important;}
+#payments .inv-items-head{font-size:11.5px !important;}
+#payments .inv-item-row,#payments .inv-item-sc{font-size:12.5px !important;}
+#payments .inv-item-sc{padding:8px 10px !important;}
+
+#payments .inv-preview-box{margin:0 10px 8px !important;padding:0 10px !important;border-radius:10px !important;}
+#payments .inv-preview-row{padding:6px 0 !important;font-size:12.5px !important;}
+#payments .inv-preview-row .mono{font-size:12.5px !important;}
+
+#payments .inv-preview-total{margin:0 10px 8px !important;padding:7px 14px !important;border-radius:10px !important;font-size:14px !important;
+  box-shadow:0 6px 14px -10px rgba(227,18,27,.8) !important;}
+#payments .inv-preview-total .mono{font-size:18px !important;}
+#payments .inv-preview-split{margin:0 10px !important;}
+#payments .inv-preview-split .inv-preview-row{font-size:12px !important;}
+
+#payments .inv-preview-actions{padding:0 10px 8px !important;gap:6px !important;}
+#payments .inv-preview-actions .btn{height:36px !important;font-size:13px !important;border-radius:8px !important;padding:0 10px !important;gap:6px !important;box-shadow:none !important;}
+
+#payments .inv-preview-payment{padding:8px 10px !important;}
+#payments .inv-pay-groups{gap:10px !important;}
+#payments .inv-preview-payment label{font-size:12.5px !important;margin-bottom:5px !important;}
+#payments .inv-pay-row{gap:5px !important;}
+#payments .inv-preview-payment select,
+#payments .inv-preview-payment input,
+#payments .inv-preview-payment .btn{height:34px !important;min-height:34px !important;font-size:12.5px !important;border-radius:6px !important;}
+#payments #splitPaymentFields{margin-top:8px !important;}
+
+/* Payment panel dropdowns (₹ Flat / payment method): bring back the chevron that "background:#fff" removed */
+#payments .inv-preview-payment select{
+  background-color:#fff !important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6l6-6'/%3E%3C/svg%3E") !important;
+  background-repeat:no-repeat !important;background-position:right 8px center !important;background-size:14px 14px !important;
+  padding:0 26px 0 10px !important;
+}
+#payments .inv-preview-payment select:focus{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e3121b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 15l6-6l6 6'/%3E%3C/svg%3E") !important;
+}
+#payments .inv-preview-payment #discountTypeSelect{flex:0 0 88px !important;width:88px !important;}
+
+/* Search / filter bar: slimmer controls (38px) */
+#payments .toolbar > input[placeholder^="Search" i],
+#payments .toolbar .pay-filter-field select,
+#payments .toolbar #customRangeChip,
+#payments .toolbar .pay-search-btn{
+  height:38px !important;min-height:38px !important;font-size:13.5px !important;
+}
+#payments .toolbar #customRangeChip{padding-top:0 !important;padding-bottom:0 !important;display:inline-flex;align-items:center;}
+#payments .toolbar .pay-search-btn{padding:0 16px !important;}
+
+/* Scroll area fills the page down to the footer (the fixed calc() height left an empty band at the bottom) */
+section#payments.view{display:flex;flex-direction:column;overflow:hidden;}
+section#payments.view > .view-header{flex:0 0 auto;}
+#payments > #paymentsScrollArea{flex:1 1 auto;min-height:0;height:auto !important;padding-bottom:8px !important;}
+
+/* Multi-pay box moved below KPI cards */
+#paymentsScrollArea > .inv-multi-pay-box--wide{margin:0 0 12px;flex-shrink:0;padding:12px 14px;border-radius:10px;}
+.inv-multi-pay-box--wide .inv-multi-pay-head{margin-bottom:10px;}
+.inv-multi-pay-box--wide .inv-multi-pay-title{font-size:13.5px;}
+.inv-multi-pay-box--wide .inv-multi-pay-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;max-height:none;overflow:visible;margin-bottom:10px;}
+.inv-multi-pay-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.inv-multi-pay-method{font-size:12px;color:#92400E;}
+.inv-multi-pay-method strong{color:#78350F;}
+.inv-multi-pay-method small{color:#B45309;opacity:.85;}
+.inv-multi-pay-box--wide .inv-multi-pay-btn{width:auto;white-space:nowrap;padding:0 16px;height:36px;}
+@media (max-width:767px){
+  #paymentsScrollArea > .inv-multi-pay-box--wide{padding:10px;border-radius:5px;}
+  .inv-multi-pay-box--wide .inv-multi-pay-list{grid-template-columns:1fr;max-height:160px;overflow-y:auto;}
+  .inv-multi-pay-foot{flex-direction:column;align-items:stretch;gap:8px;}
+  .inv-multi-pay-method small{display:none;}
+  .inv-multi-pay-box--wide .inv-multi-pay-btn{width:100%;height:36px;border-radius:5px;}
+}
+
+/* Payment Date moved below KPI cards */
+#paymentsScrollArea > .inv-pay-date-wide{margin:0 0 12px;flex-shrink:0;padding:10px 14px;border-radius:10px;background:#FFFBEB;border:1px solid #FCD34D;}
+#paymentsScrollArea > .inv-pay-date-wide[style*="block"]{display:flex !important;align-items:center;justify-content:space-between;gap:12px;}
+#paymentsScrollArea > .inv-pay-date-wide label{margin:0 !important;}
+#paymentsScrollArea > .inv-pay-date-wide .inv-pay-row{flex:0 0 220px;margin:0;}
+#paymentsScrollArea > .inv-pay-date-wide input[type=date]{width:100%;height:36px !important;border-radius:8px !important;background:#fff !important;}
+@media (max-width:767px){
+  #paymentsScrollArea > .inv-pay-date-wide{padding:10px;border-radius:5px;}
+  #paymentsScrollArea > .inv-pay-date-wide[style*="block"]{flex-direction:column;align-items:stretch;gap:8px;}
+  #paymentsScrollArea > .inv-pay-date-wide .inv-pay-row{flex:1 1 auto;}
+  #paymentsScrollArea > .inv-pay-date-wide input[type=date]{border-radius:5px !important;}
+}
+
+/* Row under KPI: pending box (left) + Payment Date box (right) */
+#paymentsScrollArea > .pay-top-row{display:flex;align-items:stretch;gap:12px;margin:0 0 12px;flex-shrink:0;}
+#paymentsScrollArea > .pay-top-row:not(:has(> [style*="block"])){display:none;}
+.pay-top-row > .inv-multi-pay-box--wide{flex:1 1 auto;min-width:0;margin:0 !important;}
+.pay-top-row > .inv-pay-date-wide{flex:0 0 280px;margin:0 0 0 auto !important;padding:12px 14px;border-radius:10px;background:#FFFBEB;border:1px solid #FCD34D;}
+.pay-top-row > .inv-pay-date-wide[style*="block"]{display:flex !important;flex-direction:column;justify-content:center;gap:8px;}
+.pay-top-row > .inv-pay-date-wide label{margin:0 !important;flex-wrap:wrap;}
+.pay-top-row > .inv-pay-date-wide .inv-pay-row{margin:0;}
+.pay-top-row > .inv-pay-date-wide input[type=date]{width:100%;height:36px !important;border-radius:8px !important;background:#fff !important;}
+@media (max-width:767px){
+  #paymentsScrollArea > .pay-top-row{flex-direction:column;gap:10px;}
+  .pay-top-row > .inv-pay-date-wide{flex:1 1 auto;margin:0 !important;padding:10px;border-radius:5px;}
+  .pay-top-row > .inv-pay-date-wide input[type=date]{border-radius:5px !important;}
+}
+
+/* Payment Date box inside Invoice Preview */
+.inv-pay-date-box[style*="block"]{display:flex !important;flex-direction:column;gap:6px;margin-top:8px !important;padding:8px 10px;border-radius:8px;background:#FFFBEB;border:1px solid #FCD34D;}
+.inv-pay-date-box label{margin:0 !important;flex-wrap:wrap;row-gap:2px;}
+.inv-pay-date-box .inv-pay-row{margin:0;}
+.inv-pay-date-box input[type=date]{width:100%;height:34px !important;border-radius:8px !important;background:#fff !important;}
+@media (max-width:767px){
+  .inv-pay-date-box[style*="block"]{border-radius:5px;}
+  .inv-pay-date-box input[type=date]{border-radius:5px !important;}
+}
+
+/* Multi-pay box back inside Invoice Preview */
+.inv-multi-pay-box--panel{margin-top:10px;padding:10px;border-radius:8px;}
+.inv-multi-pay-box--panel .inv-multi-pay-method{display:none;}
+.inv-multi-pay-box--panel .inv-multi-pay-foot{display:block;}
+.inv-multi-pay-box--panel .inv-multi-pay-btn{width:100%;height:36px;}
+@media (max-width:767px){
+  .inv-multi-pay-box--panel,.inv-multi-pay-box--panel .inv-multi-pay-btn{border-radius:5px;}
+}
+
+/* Compact invoice pager */
+#payments .table-pagination{padding:6px 12px !important;min-height:0;}
+#payments .pagination-btns.sw-pager{gap:6px;}
+#payments .pagination-btns.sw-pager > .btn{width:30px;height:30px;border-radius:8px;}
+#payments .sw-pager .pagination-pages{gap:6px;}
+#payments .sw-pager .page-num{min-width:30px;height:30px;border-radius:8px;font-size:13px;}
+@media (max-width:767px){
+  #payments .pagination-btns.sw-pager > .btn,#payments .sw-pager .page-num{border-radius:5px;}
+}
+
+/* Side gap for receipt + payment-received boxes in Invoice Preview */
+#payments #paidReceiptContainer,
+#payments #paidAdminActionContainer{margin:10px 12px 0 !important;padding:10px 12px !important;border-radius:10px !important;}
+#payments #paidAdminActionContainer{margin-bottom:12px !important;}
+@media (max-width:767px){
+  #payments #paidReceiptContainer,
+  #payments #paidAdminActionContainer{margin:8px 10px 0 !important;border-radius:5px !important;}
+  #payments #paidAdminActionContainer{margin-bottom:10px !important;}
+}
+
+/* Header timeframe + Export: aligned single row on mobile */
+@media (max-width:767px){
+  #payments .pay-header-actions{display:flex !important;flex-wrap:nowrap !important;align-items:center !important;gap:8px !important;width:100%;}
+  #payments .pay-filter-field--icon{flex:1 1 auto;min-width:0;margin:0;display:flex;align-items:center;}
+  #payments .pay-filter-field--icon select{width:100%;min-width:0 !important;height:38px !important;min-height:38px !important;border-radius:5px !important;font-size:13px !important;padding-left:36px !important;margin:0 !important;}
+  #payments .pay-field-icon{left:12px;}
+  #payments .pay-export-btn{flex:0 0 auto;height:38px !important;min-height:38px !important;padding:0 16px !important;border-radius:5px !important;font-size:13px !important;margin:0 !important;align-self:center;}
+}
+
+/* Mobile header: title, then controls row, with even spacing */
+@media (max-width:767px){
+  section#payments .view-header{display:flex !important;flex-direction:column !important;align-items:stretch !important;gap:5px !important;padding:12px 12px 12px !important;}
+  #payments .pay-header-text{margin:0;}
+  #payments .view-header .view-title{font-size:22px !important;line-height:1.2;margin:0 !important;}
+  #payments .pay-header-actions{margin:0 !important;}
+}
+
+/* Gap between invoice cards and the pager */
+#payments .table-pagination{margin-top:12px !important;margin-bottom:6px;}
+@media (min-width:1200px){
+  #payments .tablefiletrFlex > .table-wrap{gap:12px;}
+  #payments .table-wrap .table-pagination{margin-top:auto !important;}
+}
+@media (max-width:767px){
+  #payments .table-pagination{margin-top:10px !important;border-radius:5px;}
+}
+
+/* Toolbar alignment 1199px -> mobile: [search full row] / [status][range][Search] */
+@media (max-width:1199px){
+  #payments .toolbar{display:grid !important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px !important;align-items:center;flex-wrap:nowrap;}
+  #payments .toolbar > #invoiceSearchInput{grid-column:1 / -1;width:100% !important;max-width:none !important;height:38px !important;border-radius:5px !important;margin:0 !important;}
+  #payments .toolbar > .pay-filter-field{width:100%;min-width:0;margin:0 !important;}
+  #payments .toolbar .pay-filter-field select{width:100% !important;min-width:0 !important;height:38px !important;min-height:38px !important;border-radius:5px !important;font-size:13px !important;margin:0 !important;}
+  #payments .toolbar #customRangeChip{width:100%;height:38px !important;min-height:38px;border-radius:5px !important;font-size:13px !important;justify-content:flex-start;gap:6px;padding:0 28px 0 10px !important;box-sizing:border-box;margin:0 !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;}
+  #payments .toolbar #customRangeChip{display:flex !important;}
+  #payments .toolbar #customRangeChip > i.ti-chevron-down{position:absolute;right:10px;top:50%;margin:-6px 0 0 !important;}
+  #payments .toolbar .pay-search-btn{height:38px !important;min-height:38px;padding:0 16px !important;border-radius:5px !important;font-size:13px !important;margin:0 !important;box-shadow:none;}
+}
+@media (max-width:575px){
+  #payments .toolbar .pay-search-btn{padding:0 12px !important;}
+  #payments .toolbar .pay-search-btn svg{display:none;}
+}
+
+/* Discount / Receive Payment / Payment Date: same layout from 1199px down to mobile */
+@media (max-width:1199px){
+  #payments .inv-pay-groups{display:grid !important;grid-template-columns:1fr !important;gap:10px !important;}
+  #payments .inv-pay-group > label{display:block;margin:0 0 6px !important;font-size:13px;font-weight:600;color:#101828;}
+  #payments .inv-preview-payment .inv-pay-row{display:flex !important;flex-wrap:nowrap !important;align-items:center;gap:8px !important;}
+  #payments .inv-preview-payment .inv-pay-row > select,
+  #payments .inv-preview-payment .inv-pay-row > input,
+  #payments .inv-preview-payment .inv-pay-row > .btn{height:38px !important;min-height:38px !important;border-radius:5px !important;font-size:13px !important;margin:0 !important;}
+  #payments .inv-preview-payment #discountTypeSelect{flex:0 0 88px !important;width:88px !important;}
+  #payments .inv-preview-payment #discountInput{flex:1 1 auto !important;min-width:0 !important;width:auto !important;padding:0 10px !important;}
+  #payments .inv-preview-payment #payMethodSelect{flex:1 1 auto !important;min-width:0 !important;width:auto !important;}
+  #payments #applyDiscountBtn{flex:0 0 auto;padding:0 16px !important;}
+  #payments #markAsPaidBtn{flex:0 0 auto;padding:0 16px !important;white-space:nowrap;box-shadow:none;}
+  #payments .inv-pay-date-box[style*="block"]{margin-top:0px !important;padding:10px !important;border-radius:5px !important;}
+  #payments .inv-pay-date-box input[type=date]{height:38px !important;border-radius:5px !important;}
+}
+
+/* Edit Invoice modal: compact spacing */
+#editInvoiceModal .modal-header{padding:12px 16px !important;}
+#editInvoiceModal .modal-title{font-size:17px;}
+#editInvoiceModal .modal-body{padding:12px 16px !important;gap:0 !important;}
+#editInvoiceModal .modal-body > div[style*="grid"]{gap:10px !important;margin-bottom:10px !important;}
+#editInvoiceModal .field{margin:0 !important;gap:0 !important;}
+#editInvoiceModal .field > .label,#editInvoiceModal .field > label{display:block;margin:0 0 4px !important;font-size:12.5px !important;font-weight:600;line-height:1.3;}
+#editInvoiceModal .field input,#editInvoiceModal .field select{height:38px !important;min-height:38px !important;border-radius:8px !important;font-size:13px !important;margin:0 !important;}
+#editInvoiceModal #editInvoicePaymentSection{padding:10px 12px !important;margin:0 0 10px !important;border-radius:8px !important;}
+#editInvoiceModal #editInvoicePaymentSection > div:first-child{margin-bottom:6px !important;}
+#editInvoiceModal #editInvoicePaymentSection > div[style*="grid"]{gap:10px !important;}
+#editInvoiceModal #editInvoiceSplitSection{margin-top:8px !important;}
+#editInvoiceModal #editInvoicePaymentSection + div{margin-top:0 !important;padding-top:10px !important;}
+#editInvoiceModal #editInvoicePaymentSection + div > div:first-child{margin-bottom:6px !important;}
+#editInvoiceModal #editAddCustomItemBtn{height:30px !important;font-size:12px !important;}
+#editInvoiceModal #editInvoicePaymentSection + div > .field{margin-bottom:8px !important;}
+#editInvoiceModal #editInvoiceNoItems{padding:10px !important;margin-top:0 !important;font-size:12px !important;}
+#editInvoiceModal #editInvoiceItemsContainer{gap:8px !important;}
+#editInvoiceModal #editItemTotalRow{margin-top:8px;padding:8px 12px !important;}
+#editInvoiceModal .modal-footer{padding:10px 16px !important;gap:8px;}
+#editInvoiceModal .modal-footer .btn{height:38px;font-size:14px;padding:0 16px;}
+@media (max-width:767px){
+  #editInvoiceModal .modal-body{padding:10px 12px !important;}
+  #editInvoiceModal .field input,#editInvoiceModal .field select,
+  #editInvoiceModal #editInvoicePaymentSection,#editInvoiceModal #editInvoiceNoItems,#editInvoiceModal #editItemTotalRow{border-radius:5px !important;}
+  #editInvoiceModal #editInvoicePaymentSection{padding:10px !important;}
+  #editInvoiceModal .modal-footer{display:grid;grid-template-columns:1fr 1fr;padding:10px 12px !important;}
+  #editInvoiceModal .modal-footer .btn{height:38px;font-size:13px;justify-content:center;border-radius:5px;}
+}
+
+/* 1199px -> mobile: filter toolbar sticks while the invoice cards scroll */
+@media (max-width:1199px){
+  #paymentsScrollArea .paymentsCommonMainAll,
+  #paymentsScrollArea .tablefiletrFlex,
+  #paymentsScrollArea .table-wrap{overflow:visible !important;}
+  #paymentsScrollArea .tablefiletrFlex > .toolbar{
+    position:sticky;top:-10px;z-index:6;
+    margin:0 -15px !important;padding:10px 15px 10px !important;
+    background:#f9f9f9 !important;
+    box-shadow:0 6px 10px -10px rgba(16,24,40,.35) !important;
+  }
+}
+
+/* ==========================================================================
+   Custom Range picker — presets + From/To + Clear/Apply.
+   Desktop: dropdown under the chip.  Phones: bottom sheet with a backdrop.
+   ========================================================================== */
+#invDateRangeMenu.inv-range-menu{width:300px !important;min-width:300px !important;padding:12px !important;border-radius:10px;box-shadow:0 16px 40px -12px rgba(16,24,40,.35);z-index:1002;}
+.inv-range-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.inv-range-title{font-size:14px;font-weight:700;color:#101828;}
+.inv-range-close{width:28px;height:28px;border:1px solid #e4e7ec;border-radius:6px;background:#fff;color:#475467;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}
+.inv-range-close:hover{background:#f5f6f8;}
+.inv-range-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px;}
+.inv-range-presets button{height:30px;padding:0 6px;border:1px solid #e4e7ec;border-radius:6px;background:#fff;color:#344054;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:inherit;}
+.inv-range-presets button:hover{border-color:#f3b4b4;color:var(--accent);}
+.inv-range-presets button.active{background:#fff1f1;border-color:var(--accent);color:var(--accent);}
+.inv-range-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:12px;}
+#invDateRangeMenu .inv-range-fields .field{margin:0 !important;min-width:0;}
+#invDateRangeMenu .inv-range-fields label{display:block;font-size:12px;font-weight:600;color:#475467;margin:0 0 4px;}
+#invDateRangeMenu .inv-range-fields input{width:100%;height:36px;min-height:36px;padding:0 8px;font-size:12.5px;border-radius:6px;}
+.inv-range-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.inv-range-actions .btn{height:36px;justify-content:center;border-radius:6px;font-size:13px;margin:0;width:100%;}
+.inv-range-clear{background:#fff;color:#344054;border:1px solid #d0d5dd;}
+.inv-range-backdrop{display:none;}
+
+/* lift the (sticky) toolbar above the footer while the picker is open */
+body.pay-range-open #payments .toolbar{z-index:1001 !important;}
+
+@media (max-width:1199px){
+  body.pay-range-open .inv-range-backdrop{display:block;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:1001;}
+  #invDateRangeMenu.inv-range-menu{
+    position:fixed !important;top:auto !important;left:0 !important;right:0 !important;bottom:0 !important;
+    width:100% !important;min-width:0 !important;max-height:85dvh;overflow-y:auto;
+    padding:14px 14px calc(14px + env(safe-area-inset-bottom)) !important;
+    border-radius:12px 12px 0 0 !important;box-shadow:0 -10px 30px rgba(15,23,42,.2);
+  }
+  #invDateRangeMenu.inv-range-menu::before{content:"";display:block;width:40px;height:4px;border-radius:4px;background:#d0d5dd;margin:-4px auto 10px;}
+  .inv-range-title{font-size:15px;}
+  .inv-range-close{width:32px;height:32px;border-radius:5px;}
+  .inv-range-presets{gap:8px;}
+  .inv-range-presets button{height:34px;font-size:12.5px;border-radius:5px;}
+  #invDateRangeMenu .inv-range-fields input{height:38px;min-height:38px;border-radius:5px;font-size:13px;}
+  .inv-range-actions .btn{height:40px;border-radius:5px;}
+  body.pay-range-open{overflow:hidden;}
+}
