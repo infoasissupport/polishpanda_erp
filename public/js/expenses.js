@@ -222,11 +222,10 @@
           '<div><div class="exp-date-month">' + dateInfo.month + '</div><div class="exp-date-sub">' + dateInfo.sub + '</div></div>' +
         '</div></td>' +
         '<td><div class="exp-name-cell">' +
-          '<div class="exp-icon-badge">' + (meta.svg || '<i class="ti ' + meta.icon + '"></i>') + '</div>' +
           '<div><div class="exp-name">' + escapeHtml(e.name) + '</div><div class="exp-sub" title="' + escapeHtml(e.notes || '') + '">' + escapeHtml(e.notes || '') + '</div></div>' +
         '</div></td>' +
         '<td><span class="exp-cat-pill" style="background:' + meta.bg + ';color:' + meta.color + ';">' + escapeHtml(meta.label) + '</span></td>' +
-        '<td>' + escapeHtml(getBranchName(e.branch_id)) + '</td>' +
+        '<td class="exp-col-branch">' + escapeHtml(getBranchName(e.branch_id)) + '</td>' +
         '<td class="exp-amount">' + formatMoney(e.amount) + '</td>' +
         '<td class="exp-notes' + (e.notes ? '' : ' exp-notes--empty') + '" title="' + escapeHtml(e.notes || '') + '">' + escapeHtml(e.notes || '—') + '</td>' +
         '<td><div class="exp-actions">' +
@@ -591,6 +590,73 @@
     });
   }
 
+  // ---- Custom range: presets, Clear, close button, backdrop / body state (same as Payments) ----
+  (function () {
+    if (!dateRangeMenu) return;
+    var presetsEl = document.getElementById('expRangePresets');
+    var clearBtn = document.getElementById('expDateClearBtn');
+    var closeBtn = document.getElementById('expRangeCloseBtn');
+    var backdrop = document.getElementById('expRangeBackdrop');
+
+    function isoDay(d) {
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    function closeMenu() { dateRangeMenu.classList.remove('open'); }
+    function markPreset(key) {
+      if (!presetsEl) return;
+      presetsEl.querySelectorAll('button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-range') === key); });
+    }
+    function applyRange() {
+      if (dateRangeLabel) dateRangeLabel.textContent = formatRangeLabel();
+      currentPage = 1;
+      renderTable();
+    }
+
+    if (presetsEl) {
+      presetsEl.addEventListener('click', function (e) {
+        var btn = e.target.closest('button[data-range]');
+        if (!btn) return;
+        var key = btn.getAttribute('data-range');
+        var today = new Date(); today.setHours(0, 0, 0, 0);
+        var from = new Date(today), to = new Date(today);
+        if (key === 'yesterday') { from.setDate(from.getDate() - 1); to = new Date(from); }
+        else if (key === '7d') { from.setDate(from.getDate() - 6); }
+        else if (key === '30d') { from.setDate(from.getDate() - 29); }
+        else if (key === 'month') { from = new Date(today.getFullYear(), today.getMonth(), 1); }
+        else if (key === 'lastmonth') { from = new Date(today.getFullYear(), today.getMonth() - 1, 1); to = new Date(today.getFullYear(), today.getMonth(), 0); }
+        if (dateFromInput) dateFromInput.value = isoDay(from);
+        if (dateToInput) dateToInput.value = isoDay(to);
+        markPreset(key);
+        applyRange();
+      });
+    }
+    [dateFromInput, dateToInput].forEach(function (inp) {
+      if (inp) inp.addEventListener('input', function () { markPreset(null); });
+    });
+
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function () {
+        if (dateFromInput) dateFromInput.value = '';
+        if (dateToInput) dateToInput.value = '';
+        markPreset(null);
+        closeMenu();
+        applyRange();
+      });
+    }
+    // the toolbar's "Clear" also resets the preset highlight
+    if (clearFiltersBtn) clearFiltersBtn.addEventListener('click', function () { markPreset(null); });
+
+    if (closeBtn) closeBtn.addEventListener('click', closeMenu);
+    if (backdrop) backdrop.addEventListener('click', function (e) { e.stopPropagation(); closeMenu(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && dateRangeMenu.classList.contains('open')) closeMenu();
+    });
+
+    new MutationObserver(function () {
+      document.body.classList.toggle('range-sheet-open', dateRangeMenu.classList.contains('open'));
+    }).observe(dateRangeMenu, { attributes: true, attributeFilter: ['class'] });
+  })();
+
   function resetForm() {
     form.reset();
     staffRow.style.display = 'none';
@@ -604,7 +670,11 @@
     branchSelect.innerHTML = BRANCHES.map(function (b) {
       return '<option value="' + b.id + '">' + escapeHtml(b.name) + '</option>';
     }).join('');
-    if (selectedId != null) branchSelect.value = selectedId;
+    if (selectedId != null) { branchSelect.value = selectedId; return; }
+    // Branch field is hidden: new expenses go to the branch selected in the header
+    var current = localStorage.getItem("sw_branch") || "";
+    var match = BRANCHES.find(function (br) { return (br.code ? br.code + " · " + br.name : br.name) === current; });
+    if (match) branchSelect.value = String(match.id);
   }
 
   function openCreate() {

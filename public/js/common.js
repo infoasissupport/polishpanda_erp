@@ -706,3 +706,49 @@ document.addEventListener('click', function (e) {
   window.SW.loadGlobal = loadGlobalData;
   loadGlobalData();
 })();
+
+/* Styled confirm dialog: SW.confirm({title, message, details, confirmText, cancelText, tone}) -> Promise<boolean> */
+(function () {
+  window.SW = window.SW || {};
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  window.SW.confirm = function (opts) {
+    opts = typeof opts === 'string' ? { message: opts } : (opts || {});
+    return new Promise(function (resolve) {
+      var tone = opts.tone || 'primary';
+      var rows = (opts.details || []).map(function (d) {
+        return '<div class="swc-row"><span>' + esc(d[0]) + '</span><strong>' + esc(d[1]) + '</strong></div>';
+      }).join('');
+      var wrap = document.createElement('div');
+      wrap.className = 'swc-backdrop';
+      wrap.innerHTML =
+        '<div class="swc-dialog swc-' + tone + '" role="alertdialog" aria-modal="true" aria-labelledby="swcTitle">' +
+          '<div class="swc-badge"><i class="ti ' + (tone === 'danger' ? 'ti-alert-triangle' : 'ti-check') + '"></i></div>' +
+          '<h3 class="swc-title" id="swcTitle">' + esc(opts.title || 'Please confirm') + '</h3>' +
+          (opts.message ? '<p class="swc-msg">' + esc(opts.message) + '</p>' : '') +
+          (rows ? '<div class="swc-details">' + rows + '</div>' : '') +
+          '<div class="swc-actions">' +
+            '<button type="button" class="btn swc-cancel">' + esc(opts.cancelText || 'Cancel') + '</button>' +
+            '<button type="button" class="btn swc-ok">' + esc(opts.confirmText || 'Confirm') + '</button>' +
+          '</div>' +
+        '</div>';
+      var prevFocus = document.activeElement;
+      function close(val) {
+        document.removeEventListener('keydown', onKey, true);
+        wrap.classList.remove('is-open');
+        setTimeout(function () { wrap.remove(); }, 160);
+        if (prevFocus && prevFocus.focus) try { prevFocus.focus(); } catch (e) {}
+        resolve(val);
+      }
+      function onKey(e) {
+        if (e.key === 'Escape') { e.preventDefault(); close(false); }
+        else if (e.key === 'Enter') { e.preventDefault(); close(true); }
+      }
+      wrap.addEventListener('click', function (e) { if (e.target === wrap) close(false); });
+      wrap.querySelector('.swc-cancel').addEventListener('click', function () { close(false); });
+      wrap.querySelector('.swc-ok').addEventListener('click', function () { close(true); });
+      document.addEventListener('keydown', onKey, true);
+      document.body.appendChild(wrap);
+      requestAnimationFrame(function () { wrap.classList.add('is-open'); wrap.querySelector('.swc-ok').focus(); });
+    });
+  };
+})();

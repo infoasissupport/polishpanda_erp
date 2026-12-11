@@ -1766,10 +1766,10 @@
     FUX.scheduled.forEach(function (lead) { counts[fuxBucket(lead)]++; });
 
     document.getElementById('fuxHeaderCount').textContent = counts.all + ' Follow-Up' + (counts.all === 1 ? '' : 's');
-    document.getElementById('fuxSumTotal').textContent = counts.all;
-    document.getElementById('fuxSumToday').textContent = counts.today;
-    document.getElementById('fuxSumUpcoming').textContent = counts.upcoming;
-    document.getElementById('fuxSumOverdue').textContent = counts.overdue;
+    var fuxSumTotalEl = document.getElementById('fuxSumTotal'); if (fuxSumTotalEl) fuxSumTotalEl.textContent = counts.all;
+    var fuxSumTodayEl = document.getElementById('fuxSumToday'); if (fuxSumTodayEl) fuxSumTodayEl.textContent = counts.today;
+    var fuxSumUpcomingEl = document.getElementById('fuxSumUpcoming'); if (fuxSumUpcomingEl) fuxSumUpcomingEl.textContent = counts.upcoming;
+    var fuxSumOverdueEl = document.getElementById('fuxSumOverdue'); if (fuxSumOverdueEl) fuxSumOverdueEl.textContent = counts.overdue;
     document.querySelectorAll('#fuxTabs .fux-tab-n').forEach(function (el) { el.textContent = counts[el.getAttribute('data-n')]; });
 
     var rows = fuxRows();
@@ -2137,7 +2137,7 @@
       var subLabel = doc.number ? doc.number : ('Est #' + (idx + 1));
       var amtBadge = doc.items && doc.items.length ? estMoneyShort(t.total) : 'Draft';
       return '<button type="button" class="est-doc-tab' + (active ? ' active' : '') + '" data-doc-index="' + idx + '" role="tab" aria-selected="' + active + '" title="' + escapeHtml(subLabel + ' · Created ' + dateLabel) + '">' +
-        '<i class="ti ti-calendar" style="font-size:13px;opacity:.75;"></i>' +
+        '<i class="ti ti-calendar-event" style="font-size:13px;opacity:.75;"></i>' +
         '<span>' + escapeHtml(dateLabel) + '</span>' +
         '<span class="est-doc-tab-num">' + escapeHtml(subLabel) + '</span>' +
         '<span class="est-doc-tab-amt">' + escapeHtml(amtBadge) + '</span>' +

@@ -42,11 +42,7 @@
   <div class="card q-section" id="washBays">
       <div class="q-section-head">
         <span class="q-section-title"><span class="q-section-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V9l9-5l9 5v12"/><path d="M7 21v-8h10v8"/><path d="M7 17h10"/></svg></span>Bays</span>
-        <div class="q-legend">
-          <span class="q-legend-item"><span class="q-dot q-dot--washing"></span>Washing</span>
-          <span class="q-legend-item"><span class="q-dot q-dot--starting"></span>Starting</span>
-          <span class="q-legend-item"><span class="q-dot q-dot--empty"></span>Empty</span>
-        </div>
+        <div class="q-tabs" id="bayFilterTabs" role="tablist" aria-label="Filter bays by status"></div>
       </div>
       <div class="grid-3 q-bays" id="queueBaysGrid"></div>
   </div>
@@ -230,6 +226,35 @@
       <div class="modal-footer">
         <button type="button" class="btn" onclick="window.SW.closeModal('editWaitlistModal')">Cancel</button>
         <button type="submit" class="btn btn-accent" id="editWaitlistSubmitBtn"><i class="ti ti-check"></i>Save changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="queueEditJobModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="qejTitle">Edit job card</div>
+      <button class="icon-btn" type="button" onclick="window.SW.closeModal('queueEditJobModal')" aria-label="Close modal"><i class="ti ti-x"></i></button>
+    </div>
+    <form id="queueEditJobForm">
+      <div class="modal-body">
+        <input type="hidden" id="qejId">
+        <div class="field"><label for="qejCustomer">Customer</label><input type="text" id="qejCustomer" placeholder="Customer name"></div>
+        <div class="field"><label for="qejVehicle">Vehicle</label><input type="text" id="qejVehicle" required placeholder="e.g. KL07AB1234 (Honda City)"></div>
+        <div class="field"><label for="qejService">Service</label><input type="text" id="qejService" required placeholder="e.g. Foam wash"></div>
+        <div class="modal-row">
+          <div class="field"><label for="qejBay">Bay</label>
+            <select id="qejBay"><option value="">Select bay</option></select>
+          </div>
+          <div class="field"><label for="qejStaff">Assigned staff</label>
+            <select id="qejStaff" required><option value="">Select staff</option></select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" onclick="window.SW.closeModal('queueEditJobModal')">Cancel</button>
+        <button type="submit" class="btn btn-accent" id="qejSaveBtn"><i class="ti ti-check"></i>Save changes</button>
       </div>
     </form>
   </div>

@@ -46,7 +46,7 @@
     });
   }
 
-  var PAGE_SIZE = 10;
+  var PAGE_SIZE = 100000; // pagination removed: show every employee
   var activeFilter = 'all';
   var currentPage = 1;
   var editingId = null;

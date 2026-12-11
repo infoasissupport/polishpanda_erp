@@ -59,7 +59,6 @@ font-size: 14px;
 }
 }
 #dashboard .dash-stat-value{font-size:24px;font-weight:700;color:#0f1115;margin-top:4px;font-variant-numeric:tabular-nums;}
-#dashboard .dash-stat-sub{font-size:12px;color:#98a2b3;margin-top:2px;text-transform:capitalize;}
 
 #dashboard .dash-badge-purple{background:#F5F3FF;color:#6D28D9;}
 #dashboard .dash-badge-amber{background:#FFF7ED;color:#C2410C;}
@@ -199,14 +198,6 @@ padding:10px 15px 10px;
 #dashboard .dash-kpi .dash-stat-label{font-size:16px;font-weight:700;color:#0b0b0c;padding-right:34px;}
 #dashboard .dash-kpi-line{display:flex;align-items:center;gap:14px;margin-top:6px;}
 #dashboard .dash-kpi .dash-stat-value{font-size:30px;font-weight:800;color:#0b0b0c;margin:0;line-height:1.1;}
-#dashboard .dash-kpi .dash-stat-sub{font-size:13px;color:#667085;margin-top:4px;text-transform:none;}
-#dashboard .dash-kpi-delta{display:flex;flex-direction:column;line-height:1.2;}
-#dashboard .dash-kpi-delta:empty{display:none;}
-#dashboard .dash-kpi-delta-pct{display:inline-flex;align-items:center;gap:3px;font-size:14px;font-weight:700;}
-#dashboard .dash-kpi-delta-sub{font-size:12px;color:#667085;}
-#dashboard .dash-kpi-delta--up .dash-kpi-delta-pct{color:#16a34a;}
-#dashboard .dash-kpi-delta--flat .dash-kpi-delta-pct{color:#16a34a;}
-#dashboard .dash-kpi-delta--down .dash-kpi-delta-pct{color:#dc2626;}
 #dashboard .dash-kpi-go{
   position:absolute;top:16px;right:16px;width:30px;height:30px;border-radius:50%;
   display:inline-flex;align-items:center;justify-content:center;
@@ -218,7 +209,9 @@ padding:10px 15px 10px;
 
 
 /* ---- Panels (live queue, chart, bottom row) ---- */
-#dashboard .dash-panel{border: 1px solid #d6d6d6;border-radius:10px;padding:18px;box-shadow:0 10px 24px -16px rgba(16,24,40,.22);
+#dashboard .dash-panel{border: 1px solid #d6d6d6;
+  border-radius:10px;padding:18px;
+  box-shadow:none!important;
 @media (max-width:1199px){
 padding: 10px!important;
 }
@@ -235,6 +228,7 @@ padding: 10px!important;
 }
 #dashboard .dash-outline-btn:hover{background:var(--accent);color:#fff;}
 #dashboard .dash-outline-btn--sm{height:32px;padding:0 12px;font-size:13px;}
+@media (max-width:767px){ #dashboard .dash-outline-btn:not(.dash-outline-btn--sm){height:36px;} }
 
 #dashboard .dash-table-wrap{overflow-x:auto;}
 #dashboard .dash-table{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px;}
@@ -383,7 +377,7 @@ section#dashboard .dash-hero{background:linear-gradient(180deg,#fbfbfb 0%,#f5f5f
 #dashboard .dash-kpi{
 padding:20px !important;border:1px solid #ccc;border-radius:10px;
   background:linear-gradient(160deg,#ffffff 0%,#ffffff 38%,var(--kpi-tint) 100%);
-  box-shadow:0 14px 30px -18px rgba(16,24,40,.38);
+  box-shadow:none!important;
 }
 #dashboard .dash-kpi.is-link:hover{box-shadow:0 18px 34px -18px rgba(16,24,40,.45);}
 
@@ -398,52 +392,18 @@ padding:20px !important;border:1px solid #ccc;border-radius:10px;
 #dashboard .dash-main-grid{gap:10px;}
 #dashboard .dash-panel-icon{width:34px;height:34px;border-radius:10px;align-items:center;justify-content:center;background:#fff1f1;}
 #dashboard .dash-panel-title--sm .dash-panel-icon{width:30px;height:30px;}
+@media (max-width:767px){ #dashboard .dash-panel-icon{display:none;} }
 #dashboard .dash-table thead th{background:#f5f6f8;color:#344054;}
 #dashboard .dash-table tbody tr:hover td{background:#fafafa;}
 #dashboard .dash-empty-art{background:radial-gradient(circle at 50% 40%,#ffecec,#fbdede 72%);}
 
-/* ---- Live queue: stacked bay cards (dark status tile + dark status pill) ---- */
-#dashboard .dash-queue-wrap{max-height:340px;overflow-y:auto;padding-right:2px;}
-#dashboard .dash-queue-list{display:flex;flex-direction:column;gap:10px;}
-#dashboard .dash-queue-list:empty{display:none;}
-#dashboard .dash-qcard{
-  --q-bg:#2b1f0e;--q-ink:#f5c46a;
-  display:flex;align-items:flex-start;gap:14px;padding:16px;
-  background:#fff;border:1px solid #eceef1;border-radius:14px;
-  box-shadow:0 1px 3px rgba(16,24,40,.05);
-}
-#dashboard .dash-qcard--starting{--q-bg:#2b1f0e;--q-ink:#f5c46a;}
-#dashboard .dash-qcard--washing{--q-bg:#10291c;--q-ink:#7ee2a0;}
-#dashboard .dash-qcard--waiting{--q-bg:#2e1a12;--q-ink:#fb9a5b;}
-#dashboard .dash-qcard-icon{
-  width:64px;height:64px;border-radius:12px;flex-shrink:0;
-  display:flex;align-items:center;justify-content:center;
-  background:var(--q-bg);color:var(--q-ink);
-}
-#dashboard .dash-qcard-info{flex:1;min-width:0;}
-#dashboard .dash-qcard-title{font-size:17px;font-weight:700;color:#101828;line-height:1.25;}
-#dashboard .dash-qcard-line{margin-top:3px;font-size:14.5px;color:#667085;line-height:1.35;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-#dashboard .dash-qcard-pill{
-  flex-shrink:0;padding:5px 12px;border-radius:999px;
-  background:var(--q-bg);color:var(--q-ink);
-  font-size:12.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;line-height:1.2;
-}
-#dashboard .dash-queue-error{padding:20px;text-align:center;color:#b91c1c;font-size:13.5px;}
-@media (max-width:767px){
-  #dashboard .dash-qcard{gap:12px;padding:12px;}
-  #dashboard .dash-qcard-icon{width:52px;height:52px;}
-  #dashboard .dash-qcard-title{font-size:15.5px;}
-  #dashboard .dash-qcard-line{font-size:13px;}
-  #dashboard .dash-qcard-pill{font-size:11px;padding:4px 10px;}
-}
 
 /* ---- Hero actions: New Product (outline) + New Appointment ---- */
 #dashboard .dash-hero-actions{display:flex;align-items:center;gap:10px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;}
 #dashboard .dash-hero-btn{display:inline-flex;
   
   align-items:center;gap:6px;text-decoration:none;
-pointer-events: none;
+
 }
 #dashboard .dash-hero-btn--outline{background:#fff;color:var(--accent);border:1.5px solid var(--accent);box-shadow:none;
   transition:background-color .18s ease,color .18s ease;}
@@ -452,20 +412,24 @@ pointer-events: none;
   #dashboard .dash-hero-actions{gap:8px;}
   #dashboard .dash-hero-actions .dash-hero-btn{height:40px;padding:0 14px;font-size:14px;}
 }
-#dashboard .dash-qcard-title{text-transform:capitalize;}
-#dashboard .dash-qcard-date{display:flex;align-items:center;gap:6px;font-size:13px;color:#98a2b3;}
-#dashboard .dash-qcard-date svg{flex-shrink:0;}
 
-/* Phones: title on its own line, New Product + New Appointment share the row below it */
+/* Tablets and phones: title and both buttons stay on one row */
 @media (max-width:767px){
-  #dashboard .dash-hero{flex-direction:column;align-items:stretch;gap:10px;}
-  #dashboard .dash-hero-text{width:100%;}
-  #dashboard .dash-hero-actions{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;}
-  #dashboard .dash-hero-actions .dash-hero-btn{width:100%;min-width:0;justify-content:center;height:42px;padding:0 10px;font-size:14px;white-space:nowrap;}
+  #dashboard .dash-hero{flex-direction:row;align-items:center;}
+  #dashboard .dash-hero-actions{flex-wrap:nowrap;}
+  #dashboard .dash-hero-actions .dash-hero-btn{white-space:nowrap;}
 }
-@media (max-width:360px){
-  #dashboard .dash-hero-actions .dash-hero-btn{font-size:13px;gap:4px;padding:0 6px;}
+/* Phones: compact title and buttons ("+ Product", "+ Appointment") so all three fit */
+@media (max-width:575px){
+  #dashboard .dash-hero{gap:8px;}
+  #dashboard .dash-hero-text{min-width:0;flex:1 1 auto;}
+  #dashboard .dash-hero .dash-page-title{font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #dashboard .dash-hero-actions{gap:6px;}
+  #dashboard .dash-hero-actions .dash-hero-btn{height:30px!important;padding:0 14px;gap:4px;font-size:11px!important;border-radius:5px!important;justify-content:center;}
+  #dashboard .dash-hero-actions .dash-hero-btn .ti{display:none;}
+  #dashboard .dash-hero-actions .dash-btn-new{display:none;}
 }
+
 
 /* Revenue chart removed: Live Queue fills the row, its cards sit side by side */
 #dashboard .dash-main-grid--single{grid-template-columns:minmax(0,1fr) !important;}
@@ -490,23 +454,157 @@ pointer-events: none;
   #dashboard .dash-kpi .dash-stat-label{font-size:12.5px !important;line-height:1.25;padding-right:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   #dashboard .dash-kpi-line{gap:8px !important;margin-top:4px !important;flex-wrap:nowrap !important;align-items:baseline;}
   #dashboard .dash-kpi .dash-stat-value{font-size:20px !important;}
-  #dashboard .dash-kpi .dash-stat-sub{font-size:11px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  #dashboard .dash-kpi-delta{min-width:0;}
-  #dashboard .dash-kpi-delta-pct{font-size:11.5px;}
-  #dashboard .dash-kpi-delta-sub{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   #dashboard .dash-kpi-go{top:8px !important;right:8px !important;width:22px !important;height:22px !important;}
   #dashboard .dash-kpi-go svg{width:12px;height:12px;}
 }
 
-/* Live Queue cards on phones: compact */
+
+
+/* ---- Live Queue (redesign): status tabs + light cards with status bar, number plate and wait time ---- */
+#dashboard .dash-queue-wrap{overflow-y:auto;padding-right:2px;}
+#dashboard .dash-queue-list:empty{display:none;}
+#dashboard .dash-queue-error{padding:20px;text-align:center;color:#b91c1c;font-size:13.5px;}
+
+#dashboard .dash-qtabs{display:flex;gap:6px;margin:-4px 0 14px;overflow-x:auto;scrollbar-width:none;}
+#dashboard .dash-qtabs::-webkit-scrollbar{display:none;}
+#dashboard .dash-qtab{
+  --t-ink:#344054;
+  display:inline-flex;align-items:center;gap:7px;flex-shrink:0;height:34px;padding:0 6px 0 12px;
+  border:1px solid #e4e7ec;border-radius:999px;background:#fff;color:#344054;
+  font:600 13px var(--font);cursor:pointer;transition:background-color .15s ease,border-color .15s ease,color .15s ease;
+}
+#dashboard .dash-qtab:hover{border-color:#d0d5dd;background:#f9fafb;}
+#dashboard .dash-qtab--waiting{--t-ink:#ea580c;}
+#dashboard .dash-qtab--starting{--t-ink:#ca8a04;}
+#dashboard .dash-qtab--washing{--t-ink:#16a34a;}
+#dashboard .dash-qtab-dot{width:8px;height:8px;border-radius:50%;background:var(--t-ink);}
+#dashboard .dash-qtab-count{min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:#f2f4f7;color:#475467;
+  display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;}
+#dashboard .dash-qtab.is-active{background:#101828;border-color:#101828;color:#fff;}
+#dashboard .dash-qtab.is-active .dash-qtab-count{background:rgba(255,255,255,.18);color:#fff;}
+
+#dashboard .dash-qcard{
+  --q-ink:#a16207;--q-soft:#fefbe8;--q-line:#facc15;
+  display:flex;flex-direction:column;min-width:0;background:#fff;
+  border:1px solid #eaecf0;border-radius:14px;overflow:hidden;
+  box-shadow:0 1px 2px rgba(16,24,40,.04);
+  transition:box-shadow .18s ease,transform .18s ease;
+}
+#dashboard .dash-qcard:hover{box-shadow:0 14px 28px -16px rgba(16,24,40,.3);}
+#dashboard .dash-qcard--waiting{--q-ink:#c2410c;--q-soft:#fff5ed;--q-line:#fb923c;}
+#dashboard .dash-qcard--starting{--q-ink:#a16207;--q-soft:#fefbea;--q-line:#eab308;}
+#dashboard .dash-qcard--washing{--q-ink:#15803d;--q-soft:#effcf4;--q-line:#22c55e;}
+
+/* tinted head: vehicle + plate + status */
+#dashboard .dash-qcard-head{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+  padding:14px 16px 12px;background:var(--q-soft);border-top:3px solid var(--q-line);
+}
+#dashboard .dash-qcard-id{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;}
+#dashboard .dash-qcard-title{max-width:100%;font-size:16.5px;font-weight:700;color:#101828;line-height:1.2;text-transform:capitalize;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#dashboard .dash-qcard-plate{
+  display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:5px;
+  background:#fff;border:1.5px solid #1d2939;color:#101828;
+  font:700 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;
+}
+#dashboard .dash-qcard-pill{
+  flex-shrink:0;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+  background:#fff;color:var(--q-ink);border:1px solid color-mix(in srgb,var(--q-line) 45%,transparent);
+  font-size:12px;font-weight:700;line-height:1.2;
+}
+#dashboard .dash-qcard-dot{width:7px;height:7px;border-radius:50%;background:var(--q-line);}
+#dashboard .dash-qcard--washing .dash-qcard-dot{animation:dashQPulse 1.6s ease-out infinite;}
+@keyframes dashQPulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.55);}100%{box-shadow:0 0 0 7px rgba(34,197,94,0);}}
+
+/* body: full service name + customer / bay */
+#dashboard .dash-qcard-body{display:flex;flex-direction:column;gap:12px;padding:12px 16px;flex:1;}
+#dashboard .dash-qcard-service{display:flex;align-items:flex-start;gap:8px;font-size:13.5px;font-weight:600;color:#344054;line-height:1.4;}
+#dashboard .dash-qcard-service svg{flex-shrink:0;margin-top:2px;color:var(--q-ink);}
+#dashboard .dash-qcard-service > span{display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;}
+#dashboard .dash-qcard-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;}
+#dashboard .dash-qcard-field{display:flex;flex-direction:column;gap:2px;min-width:0;}
+#dashboard .dash-qcard-field + .dash-qcard-field{text-align:right;}
+#dashboard .dash-qcard-label{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#98a2b3;}
+#dashboard .dash-qcard-value{font-size:13.5px;font-weight:600;color:#101828;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#dashboard .dash-qcard-customer{text-transform:capitalize;}
+
+/* foot: booked date & time + live wait (only when under a day) */
+#dashboard .dash-qcard-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 16px;border-top:1px solid #f0f1f3;background:#fcfcfd;
+}
+#dashboard .dash-qcard-date{display:inline-flex;align-items:center;gap:6px;min-width:0;font-size:12.5px;color:#475467;}
+#dashboard .dash-qcard-date svg{flex-shrink:0;color:#98a2b3;}
+#dashboard .dash-qcard-date > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#dashboard .dash-qcard-wait{flex-shrink:0;display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;
+  background:var(--q-soft);color:var(--q-ink);font-size:12px;font-weight:700;}
+
 @media (max-width:767px){
-  #dashboard .dash-queue-list{gap:8px !important;}
-  #dashboard .dash-qcard{gap:10px;padding:10px 12px;border-radius:12px;}
-  #dashboard .dash-qcard-icon{width:40px;height:40px;border-radius:10px;}
-  #dashboard .dash-qcard-icon svg{width:20px;height:20px;}
-  #dashboard .dash-qcard-title{font-size:14.5px;line-height:1.2;}
-  #dashboard .dash-qcard-line{font-size:12px;margin-top:1px;line-height:1.3;}
-  #dashboard .dash-qcard-date{font-size:11.5px;gap:5px;}
-  #dashboard .dash-qcard-date svg{width:12px;height:12px;}
-  #dashboard .dash-qcard-pill{font-size:10.5px;padding:3px 9px;}
+  #dashboard .dash-main-grid--single .dash-queue-list{grid-template-columns:minmax(0,1fr);gap:8px;}
+  #dashboard .dash-qtabs{margin-bottom:10px;}
+  #dashboard .dash-qtab{height:30px;font-size:12.5px;padding:0 5px 0 10px;}
+  #dashboard .dash-qtab-count{min-width:20px;height:20px;font-size:11.5px;}
+  #dashboard .dash-qcard{border-radius:12px;}
+  #dashboard .dash-qcard-head{padding:11px 12px 10px;}
+  #dashboard .dash-qcard-title{font-size:15px;}
+  #dashboard .dash-qcard-pill{font-size:11px;padding:3px 8px;}
+  #dashboard .dash-qcard-body{padding:10px 12px;gap:10px;}
+  #dashboard .dash-qcard-service,#dashboard .dash-qcard-value{font-size:13px;}
+  #dashboard .dash-qcard-foot{padding:8px 12px;}
+}
+@media (prefers-reduced-motion:reduce){
+  #dashboard .dash-qcard,#dashboard .dash-qcard:hover{transition:none;transform:none;}
+  #dashboard .dash-qcard--washing .dash-qcard-dot{animation:none;}
+}
+@media (max-width:575px){
+  #dashboard .dash-qtabs{gap:4px;}
+  #dashboard .dash-qtab{flex:1 1 auto;justify-content:center;gap:5px;padding:0 4px 0 8px;font-size:12px;}
+  #dashboard .dash-qtab-dot{display:none;}
+  #dashboard .dash-qtab-count{min-width:18px;height:18px;padding:0 5px;font-size:11px;}
+}
+
+/* Live Queue cards: compact sizing (plate beside the name, tighter spacing, smaller type) */
+#dashboard .dash-qcard{border-radius:12px;}
+#dashboard .dash-qcard-head{align-items:center;gap:8px;padding:10px 14px;border-top-width:3px;}
+#dashboard .dash-qcard-id{flex-direction:row;align-items:center;gap:8px;min-width:0;}
+#dashboard .dash-qcard-title{font-size:15px;line-height:1.25;}
+#dashboard .dash-qcard-plate{flex-shrink:0;height:22px;padding:0 7px;font-size:11px;border-width:1.25px;border-radius:4px;}
+#dashboard .dash-qcard-pill{padding:3px 9px;font-size:11.5px;gap:5px;}
+#dashboard .dash-qcard-dot{width:6px;height:6px;}
+#dashboard .dash-qcard-body{gap:8px;padding:10px 14px;}
+#dashboard .dash-qcard-service{gap:7px;font-size:12.5px;font-weight:500;line-height:1.4;color:#475467;min-height:calc(2 * 1.4em);}
+#dashboard .dash-qcard-service svg{width:14px;height:14px;margin-top:1px;}
+#dashboard .dash-qcard-grid{gap:10px;}
+#dashboard .dash-qcard-field{gap:1px;}
+#dashboard .dash-qcard-label{font-size:10px;letter-spacing:.06em;}
+#dashboard .dash-qcard-value{font-size:13px;}
+#dashboard .dash-qcard-foot{padding:7px 14px;}
+#dashboard .dash-qcard-date{font-size:12px;gap:5px;}
+#dashboard .dash-qcard-date svg{width:13px;height:13px;}
+#dashboard .dash-qcard-wait{padding:2px 7px;font-size:11.5px;}
+@media (max-width:767px){
+  #dashboard .dash-qcard-head{padding:9px 12px;}
+  #dashboard .dash-qcard-title{font-size:14.5px;}
+  #dashboard .dash-qcard-body{padding:9px 12px;}
+  #dashboard .dash-qcard-service{min-height:0;}
+  #dashboard .dash-qcard-foot{padding:7px 12px;}
+}
+
+/* Live Queue status tabs: slimmer */
+#dashboard .dash-qtabs{gap:5px;margin:-6px 0 10px;}
+#dashboard .dash-qtab{height:26px;padding:0 4px 0 10px;gap:6px;font-size:12px;}
+#dashboard .dash-qtab-dot{width:6px;height:6px;}
+#dashboard .dash-qtab-count{min-width:18px;height:18px;padding:0 5px;font-size:11px;}
+@media (max-width:575px){
+  #dashboard .dash-qtab{height:26px;padding:0 3px 0 8px;font-size:11.5px;}
+  #dashboard .dash-qtab-count{min-width:17px;height:17px;font-size:10.5px;}
+}
+
+/* Phones/tablets: "Open Queue" without the arrow icon */
+@media (max-width:767px){
+  #dashboard .dash-outline-btn > svg{display:none;}
+}
+@media (max-width:767px){
+  #dashboard .dash-outline-btn:not(.dash-outline-btn--sm){height:30px;border-radius:5px;font-size:11px;padding:0 12px;}
 }
