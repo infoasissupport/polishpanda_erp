@@ -1756,7 +1756,7 @@ input[type="date"]::-webkit-date-and-time-value,input[type="time"]::-webkit-date
 }
 
 /* SW.confirm dialog */
-.swc-backdrop{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.45);backdrop-filter:blur(2px);opacity:0;transition:opacity .16s;}
+.swc-backdrop{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.45);backdrop-filter:blur(2px);opacity:0;transition:opacity .16s;}
 .swc-backdrop.is-open{opacity:1;}
 .swc-dialog{width:100%;max-width:400px;background:#fff;border-radius:14px;box-shadow:0 20px 50px rgba(15,23,42,.25);padding:22px 20px 18px;text-align:center;transform:translateY(8px) scale(.98);transition:transform .16s;}
 .swc-backdrop.is-open .swc-dialog{transform:none;}

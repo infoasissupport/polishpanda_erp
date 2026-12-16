@@ -264,7 +264,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn" onclick="window.SW.closeModal('newBookingModal')">Cancel</button>
-        <button type="submit" class="btn btn-accent"><i class="ti ti-plus"></i>Create booking</button>
+        <button type="submit" class="btn btn-accent" id="bookingSubmitBtn"><i class="ti ti-plus"></i>Create booking</button>
       </div>
     </form>
   </div>
