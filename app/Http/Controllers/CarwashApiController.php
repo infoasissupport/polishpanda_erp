@@ -96,6 +96,64 @@ class CarwashApiController extends Controller
     }
 
     /**
+     * Find an existing non-cancelled booking or job card on the given date matching the vehicle plate.
+     */
+    private function findSameDayVehicleEntry($userId, string $vehiclePlate, string $bookingDateStr, Request $request): ?array
+    {
+        $normPlate = $this->normalizePlate($vehiclePlate);
+        if ($normPlate === '') {
+            return null;
+        }
+
+        $bookings = $this->applyBranchFilter(
+            Booking::where('user_id', $userId)
+                ->where('status', '!=', 'cancelled')
+                ->whereNotNull('vehicle_plate')
+                ->where(function ($q) use ($bookingDateStr) {
+                    $q->whereDate('booking_date', $bookingDateStr)
+                        ->orWhere(function ($sub) use ($bookingDateStr) {
+                            $sub->whereNull('booking_date')->whereDate('created_at', $bookingDateStr);
+                        });
+                }),
+            $request
+        )->orderByDesc('id')->get();
+
+        foreach ($bookings as $b) {
+            if ($this->normalizePlate($b->vehicle_plate) === $normPlate) {
+                return [
+                    'customer' => $b->customer,
+                    'vehicle_plate' => $b->vehicle_plate,
+                    'service' => $b->service,
+                    'time' => $b->time_label,
+                    'status' => $b->status,
+                ];
+            }
+        }
+
+        $jobCards = $this->applyBranchFilter(
+            JobCard::where('user_id', $userId)
+                ->where('stage', '!=', 'cancelled')
+                ->whereDate('created_at', $bookingDateStr),
+            $request
+        )->orderByDesc('id')->get();
+
+        foreach ($jobCards as $jc) {
+            $platePart = explode('(', explode('·', (string) $jc->vehicle)[0])[0];
+            if ($this->normalizePlate($platePart) === $normPlate) {
+                return [
+                    'customer' => $jc->customer,
+                    'vehicle_plate' => trim($platePart),
+                    'service' => $jc->service,
+                    'time' => $jc->started_at,
+                    'status' => $jc->stage,
+                ];
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Get global settings, branches, notifications and chats.
      */
     public function getGlobalData(\Illuminate\Http\Request $request)
@@ -497,6 +555,7 @@ FILES:
             'reminder_type' => 'nullable|string|in:none,1_week,1_month,custom',
             'reminder_date' => 'nullable|date',
             'reminder_note' => 'nullable|string',
+            'force_duplicate' => 'nullable|boolean',
         ]);
 
         if (Auth::user()?->role === 'manager') {
@@ -507,8 +566,22 @@ FILES:
         }
 
         $userId = $this->currentUserId();
+        $bookingDateStr = $validated['booking_date'] ?? now()->toDateString();
 
-        if (!empty($validated['vehicle_plate'])) {
+        if (!empty($validated['vehicle_plate']) && !$request->boolean('force_duplicate')) {
+            $existingToday = $this->findSameDayVehicleEntry($userId, $validated['vehicle_plate'], $bookingDateStr, $request);
+            if ($existingToday) {
+                $isToday = $bookingDateStr === now()->toDateString();
+                $msg = $isToday
+                    ? 'This vehicle is already entered today.'
+                    : ('This vehicle is already entered on ' . \Carbon\Carbon::parse($bookingDateStr)->format('d M Y') . '.');
+                return response()->json([
+                    'duplicate_today' => true,
+                    'message' => $msg,
+                    'existing' => $existingToday,
+                ], 409);
+            }
+
             $existing = \App\Models\Booking::where('user_id', $userId)
                 ->whereIn('status', ['waiting', 'confirmed', 'inprogress'])
                 ->where('vehicle_plate', $validated['vehicle_plate'])

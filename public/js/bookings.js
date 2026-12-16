@@ -385,6 +385,9 @@
   async function openEdit(b) {
     if (window.AUTH_USER_ROLE === 'manager' || localStorage.getItem('sw_user_role') === 'manager') return;
     editingBookingId = b.id;
+    if (window.SW && window.SW.resetSubmitDelay && bookingSubmitBtn) {
+      window.SW.resetSubmitDelay(bookingSubmitBtn);
+    }
     if (bookingModalTitle) bookingModalTitle.textContent = 'Edit booking';
     if (bookingSubmitBtn) bookingSubmitBtn.innerHTML = '<i class="ti ti-check"></i>Save changes';
     if (deleteBookingBtn) deleteBookingBtn.style.display = 'inline-flex';
@@ -557,6 +560,11 @@
   if (form) {
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
+      var submitBtn = bookingSubmitBtn || form.querySelector('button[type="submit"]');
+      if (submitBtn && (submitBtn.disabled || submitBtn.dataset.swSubmitting === '1')) {
+        return;
+      }
+
       var name = document.getElementById('nbCustomer').value.trim();
       var phone = document.getElementById('nbPhone').value.trim();
       var vehicle = document.getElementById('nbVehicle').value.trim();
@@ -592,61 +600,80 @@
 
       var sourceKey = sourceValue.toLowerCase().replace('-', '');
 
-      try {
-        var url = editingBookingId ? '/api/bookings/' + editingBookingId : '/api/bookings';
-        var method = editingBookingId ? 'PUT' : 'POST';
+      await window.SW.withSubmitDelay(submitBtn, async function (ctx) {
+        try {
+          var url = editingBookingId ? '/api/bookings/' + editingBookingId : '/api/bookings';
+          var method = editingBookingId ? 'PUT' : 'POST';
 
-        var payload = {
-          customer: name,
-          phone: phone,
-          vehicle: vehicle,
-          vehicle_plate: vehiclePlate,
-          vehicle_color: vehicleColor,
-          vehicle_type: vehicleType,
-          service: service,
-          staff: staff || null,
-          bay: bay || null,
-          source: SOURCE[sourceKey] ? sourceKey : 'walkin',
-          time: time || '12:00',
-          notes: notes,
-          booking_date: bookingDate || null,
-          pickup_required: pickupRequired,
-          whatsapp_opt_in: whatsappOptIn,
-          reminder_type: reminderType,
-          reminder_date: (reminderType !== 'none' && reminderDate) ? reminderDate : null,
-          reminder_note: (reminderType !== 'none' && reminderNote) ? reminderNote : null
-        };
+          var payload = {
+            customer: name,
+            phone: phone,
+            vehicle: vehicle,
+            vehicle_plate: vehiclePlate,
+            vehicle_color: vehicleColor,
+            vehicle_type: vehicleType,
+            service: service,
+            staff: staff || null,
+            bay: bay || null,
+            source: SOURCE[sourceKey] ? sourceKey : 'walkin',
+            time: time || '12:00',
+            notes: notes,
+            booking_date: bookingDate || null,
+            pickup_required: pickupRequired,
+            whatsapp_opt_in: whatsappOptIn,
+            reminder_type: reminderType,
+            reminder_date: (reminderType !== 'none' && reminderDate) ? reminderDate : null,
+            reminder_note: (reminderType !== 'none' && reminderNote) ? reminderNote : null
+          };
 
-        if (!editingBookingId) {
-          payload.status = 'confirmed';
+          if (!editingBookingId) {
+            payload.status = 'confirmed';
+          }
+
+          var sendRequest = function () {
+            return fetch(url, {
+              method: method,
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+              },
+              body: JSON.stringify(payload)
+            });
+          };
+
+          var res = await sendRequest();
+          if (!editingBookingId && res.status === 409) {
+            var dup = await res.json().catch(function () { return {}; });
+            if (dup && dup.duplicate_today) {
+              var proceed = await window.SW.confirmDuplicateVehicle(dup, vehiclePlate);
+              if (!proceed) {
+                ctx.skipDelay();
+                return;
+              }
+              ctx.resetDelayStart();
+              payload.force_duplicate = true;
+              res = await sendRequest();
+            }
+          }
+
+          if (res.ok) {
+            window.SW.closeModal('newBookingModal');
+            window.SW.showToast(editingBookingId ? 'Booking updated successfully' : 'Booking created for ' + name);
+            form.reset();
+            if (document.getElementById('nbPhotosPreview')) {
+              document.getElementById('nbPhotosPreview').innerHTML = '';
+            }
+            window.nbSelectedPhotos = [];
+            await loadBookings();
+          } else {
+            var err = await res.json();
+            alert('Error: ' + (err.message || 'Could not save booking.'));
+          }
+        } catch (err) {
+          console.error(err);
+          alert('A connection error occurred.');
         }
-
-        var res = await fetch(url, {
-          method: method,
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          body: JSON.stringify(payload)
-        });
-
-        if (res.ok) {
-          window.SW.closeModal('newBookingModal');
-          window.SW.showToast(editingBookingId ? 'Booking updated successfully' : 'Booking created for ' + name);
-          form.reset();
-    if (document.getElementById('nbPhotosPreview')) {
-      document.getElementById('nbPhotosPreview').innerHTML = '';
-    }
-    window.nbSelectedPhotos = [];
-          await loadBookings();
-        } else {
-          var err = await res.json();
-          alert('Error: ' + (err.message || 'Could not save booking.'));
-        }
-      } catch (err) {
-        console.error(err);
-        alert('A connection error occurred.');
-      }
+      }, { delayMs: 2500, loadingHtml: editingBookingId ? 'Saving...' : 'Creating...' });
     });
   }
 

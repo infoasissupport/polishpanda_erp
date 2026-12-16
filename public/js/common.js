@@ -705,6 +705,89 @@ document.addEventListener('click', function (e) {
   }
   window.SW.loadGlobal = loadGlobalData;
   loadGlobalData();
+
+  // Lock a submit button immediately on click and enforce a minimum cooldown delay
+  // before re-enabling to prevent duplicate submissions from rapid double-clicks.
+  window.SW.withSubmitDelay = async function (button, asyncFn, opts) {
+    opts = opts || {};
+    var delayMs = typeof opts.delayMs === 'number' ? opts.delayMs : 2500;
+    var loadingHtml = opts.loadingHtml || 'Creating...';
+    var startedAt = Date.now();
+    var skipCooldown = false;
+    var ctx = {
+      resetDelayStart: function () { startedAt = Date.now(); },
+      skipDelay: function () { skipCooldown = true; }
+    };
+    if (!button) return await asyncFn(ctx);
+    if (button.dataset.swSubmitting === '1' || button.disabled) return;
+
+    var originalHtml = button.innerHTML;
+    if (button._swUnlockTimer) {
+      clearTimeout(button._swUnlockTimer);
+      button._swUnlockTimer = null;
+    }
+
+    button.dataset.swSubmitting = '1';
+    button.dataset.swInFlight = '1';
+    button.disabled = true;
+    button.style.opacity = '0.65';
+    button.style.pointerEvents = 'none';
+    button.innerHTML = loadingHtml;
+    var renderedLoadingHtml = button.innerHTML;
+
+    try {
+      return await asyncFn(ctx);
+    } finally {
+      delete button.dataset.swInFlight;
+      var elapsed = Date.now() - startedAt;
+      var remaining = skipCooldown ? 0 : Math.max(0, delayMs - elapsed);
+      var unlock = function () {
+        button.disabled = false;
+        button.style.opacity = '';
+        button.style.pointerEvents = '';
+        if (button.innerHTML === renderedLoadingHtml) {
+          button.innerHTML = originalHtml;
+        }
+        delete button.dataset.swSubmitting;
+        button._swUnlockTimer = null;
+      };
+      if (remaining > 0) {
+        button._swUnlockTimer = setTimeout(unlock, remaining);
+      } else {
+        unlock();
+      }
+    }
+  };
+
+  window.SW.confirmDuplicateVehicle = function (errData, plate) {
+    errData = errData || {};
+    var existing = errData.existing || {};
+    var details = [];
+    if (plate || existing.vehicle_plate) details.push(['Vehicle Number', plate || existing.vehicle_plate]);
+    if (existing.customer) details.push(['Customer', existing.customer]);
+    if (existing.service) details.push(['Service', existing.service]);
+    if (existing.time) details.push(['Time', existing.time]);
+    return window.SW.confirm({
+      tone: 'danger',
+      title: 'Duplicate Vehicle Warning',
+      message: (errData.message || 'This vehicle is already entered today.') + ' Click Proceed to create the appointment anyway.',
+      details: details,
+      confirmText: 'Proceed',
+      cancelText: 'Cancel'
+    });
+  };
+
+  window.SW.resetSubmitDelay = function (button) {
+    if (!button || button.dataset.swInFlight === '1') return;
+    if (button._swUnlockTimer) {
+      clearTimeout(button._swUnlockTimer);
+      button._swUnlockTimer = null;
+    }
+    button.disabled = false;
+    button.style.opacity = '';
+    button.style.pointerEvents = '';
+    delete button.dataset.swSubmitting;
+  };
 })();
 
 /* Styled confirm dialog: SW.confirm({title, message, details, confirmText, cancelText, tone}) -> Promise<boolean> */

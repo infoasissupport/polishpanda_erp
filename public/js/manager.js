@@ -715,9 +715,9 @@
     newWashForm.addEventListener('submit', async function (e) {
       e.preventDefault();
       var submitBtn = newWashForm.querySelector('button[type="submit"]');
-      submitBtn.disabled = true;
-      var originalHtml = submitBtn.innerHTML;
-      submitBtn.innerHTML = '<span style="font-size:12px;">Checking In...</span>';
+      if (submitBtn && (submitBtn.disabled || submitBtn.dataset.swSubmitting === '1')) {
+        return;
+      }
 
       var customer = document.getElementById('nwCustomer').value;
       var phone = document.getElementById('nwPhone').value;
@@ -753,32 +753,48 @@
         branch_id: STATE.selectedBranch ? STATE.selectedBranch.id : null
       };
 
-      try {
-        var res = await fetch('/api/bookings', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'X-CSRF-TOKEN': getCsrfToken()
-          },
-          body: JSON.stringify(payload)
-        });
+      await window.SW.withSubmitDelay(submitBtn, async function (ctx) {
+        try {
+          var sendRequest = function () {
+            return fetch('/api/bookings', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': getCsrfToken()
+              },
+              body: JSON.stringify(payload)
+            });
+          };
 
-        if (res.ok) {
-          showToast('Customer checked in successfully!', 'ti-circle-check');
-          closeModal('newWashModal');
-          newWashForm.reset();
-          loadAllData();
-        } else {
-          var errData = await res.json();
-          showToast(errData.message || 'Check-in failed. Please verify fields.', 'ti-alert-circle');
+          var res = await sendRequest();
+          if (res.status === 409) {
+            var dup = await res.json().catch(function () { return {}; });
+            if (dup && dup.duplicate_today) {
+              var proceed = await window.SW.confirmDuplicateVehicle(dup, plate);
+              if (!proceed) {
+                ctx.skipDelay();
+                return;
+              }
+              ctx.resetDelayStart();
+              payload.force_duplicate = true;
+              res = await sendRequest();
+            }
+          }
+
+          if (res.ok) {
+            showToast('Customer checked in successfully!', 'ti-circle-check');
+            closeModal('newWashModal');
+            newWashForm.reset();
+            loadAllData();
+          } else {
+            var errData = await res.json();
+            showToast(errData.message || 'Check-in failed. Please verify fields.', 'ti-alert-circle');
+          }
+        } catch (err) {
+          showToast('Connection error. Please try again.', 'ti-alert-circle');
         }
-      } catch (err) {
-        showToast('Connection error. Please try again.', 'ti-alert-circle');
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.innerHTML = originalHtml;
-      }
+      }, { delayMs: 2500, loadingHtml: '<span style="font-size:12px;">Checking In...</span>' });
     });
   }
 

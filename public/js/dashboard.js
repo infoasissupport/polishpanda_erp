@@ -362,6 +362,11 @@
 
   form.addEventListener('submit', async function (e) {
     e.preventDefault();
+    var submitBtn = document.getElementById('bookingSubmitBtn') || form.querySelector('button[type="submit"]');
+    if (submitBtn && (submitBtn.disabled || submitBtn.dataset.swSubmitting === '1')) {
+      return;
+    }
+
     var customer = document.getElementById('nbCustomer').value.trim();
     var phone = document.getElementById('nbPhone') ? document.getElementById('nbPhone').value.trim() : '';
     var vehicle = document.getElementById('nbVehicle') ? document.getElementById('nbVehicle').value.trim() : '';
@@ -395,74 +400,97 @@
     var reminderNote = document.getElementById('nbReminderNote') ? document.getElementById('nbReminderNote').value.trim() : '';
     var status = 'confirmed'; // Default status
 
-    try {
-      var formData = new FormData();
-      formData.append('customer', customer);
-      if (phone) formData.append('phone', phone);
-      if (vehicle) formData.append('vehicle', vehicle);
-      if (vehiclePlate) formData.append('vehicle_plate', vehiclePlate);
-      if (vehicleType) formData.append('vehicle_type', vehicleType);
-      formData.append('service', service);
-      if (staff) formData.append('staff', staff);
-      if (bay) formData.append('bay', bay);
-      formData.append('time', time);
-      formData.append('source', source);
-      formData.append('status', status);
-      if (bookingDate) formData.append('booking_date', bookingDate);
-      formData.append('pickup_required', pickupRequired ? '1' : '0');
-      formData.append('whatsapp_opt_in', whatsappOptIn ? '1' : '0');
-      if (notes) formData.append('notes', notes);
-      if (reminderType && reminderType !== 'none') {
-        formData.append('reminder_type', reminderType);
-        if (reminderDate) formData.append('reminder_date', reminderDate);
-        if (reminderNote) formData.append('reminder_note', reminderNote);
-      }
-
-      if (window.nbSelectedPhotos && window.nbSelectedPhotos.length > 0) {
-        for (var i = 0; i < window.nbSelectedPhotos.length; i++) {
-          formData.append('photos_before[]', window.nbSelectedPhotos[i]);
+    await window.SW.withSubmitDelay(submitBtn, async function (ctx) {
+      try {
+        function buildBookingFormData(forceDuplicate) {
+          var fd = new FormData();
+          fd.append('customer', customer);
+          if (phone) fd.append('phone', phone);
+          if (vehicle) fd.append('vehicle', vehicle);
+          if (vehiclePlate) fd.append('vehicle_plate', vehiclePlate);
+          if (vehicleType) fd.append('vehicle_type', vehicleType);
+          fd.append('service', service);
+          if (staff) fd.append('staff', staff);
+          if (bay) fd.append('bay', bay);
+          fd.append('time', time);
+          fd.append('source', source);
+          fd.append('status', status);
+          if (bookingDate) fd.append('booking_date', bookingDate);
+          fd.append('pickup_required', pickupRequired ? '1' : '0');
+          fd.append('whatsapp_opt_in', whatsappOptIn ? '1' : '0');
+          if (notes) fd.append('notes', notes);
+          if (reminderType && reminderType !== 'none') {
+            fd.append('reminder_type', reminderType);
+            if (reminderDate) fd.append('reminder_date', reminderDate);
+            if (reminderNote) fd.append('reminder_note', reminderNote);
+          }
+          if (forceDuplicate) {
+            fd.append('force_duplicate', '1');
+          }
+          if (window.nbSelectedPhotos && window.nbSelectedPhotos.length > 0) {
+            for (var i = 0; i < window.nbSelectedPhotos.length; i++) {
+              fd.append('photos_before[]', window.nbSelectedPhotos[i]);
+            }
+          }
+          return fd;
         }
-      }
 
-      var res = await fetch('/api/bookings', {
-        method: 'POST',
-        headers: {
-          'Accept': 'application/json'
-        },
-        body: formData
-      });
-
-      if (res.ok) {
-        window.SW.closeModal('newBookingModal');
-        window.SW.showToast('Booking created for ' + customer);
-        
-        // Reload dashboard stats to update numbers and chart
-        if (window.loadDashboardStats) {
-          window.loadDashboardStats();
+        function postBooking(forceDuplicate) {
+          return fetch('/api/bookings', {
+            method: 'POST',
+            headers: {
+              'Accept': 'application/json'
+            },
+            body: buildBookingFormData(forceDuplicate)
+          });
         }
-        form.reset();
-    var loyaltyEl = document.getElementById('nbVehicleLoyalty');
-    if (loyaltyEl) {
-      loyaltyEl.textContent = '';
-      loyaltyEl.style.display = 'none';
-    }
-    var phoneLoyaltyEl = document.getElementById('nbPhoneLoyalty');
-    if (phoneLoyaltyEl) {
-      phoneLoyaltyEl.textContent = '';
-      phoneLoyaltyEl.style.display = 'none';
-    }
-    if (document.getElementById('nbPhotosPreview')) {
-      document.getElementById('nbPhotosPreview').innerHTML = '';
-    }
-    window.nbSelectedPhotos = [];
-      } else {
-        var err = await res.json();
-        alert('Error: ' + (err.message || 'Could not create booking.'));
+
+        var res = await postBooking(false);
+        if (res.status === 409) {
+          var dup = await res.json().catch(function () { return {}; });
+          if (dup && dup.duplicate_today) {
+            var proceed = await window.SW.confirmDuplicateVehicle(dup, vehiclePlate);
+            if (!proceed) {
+              ctx.skipDelay();
+              return;
+            }
+            ctx.resetDelayStart();
+            res = await postBooking(true);
+          }
+        }
+
+        if (res.ok) {
+          window.SW.closeModal('newBookingModal');
+          window.SW.showToast('Booking created for ' + customer);
+
+          // Reload dashboard stats to update numbers and chart
+          if (window.loadDashboardStats) {
+            window.loadDashboardStats();
+          }
+          form.reset();
+          var loyaltyEl = document.getElementById('nbVehicleLoyalty');
+          if (loyaltyEl) {
+            loyaltyEl.textContent = '';
+            loyaltyEl.style.display = 'none';
+          }
+          var phoneLoyaltyEl = document.getElementById('nbPhoneLoyalty');
+          if (phoneLoyaltyEl) {
+            phoneLoyaltyEl.textContent = '';
+            phoneLoyaltyEl.style.display = 'none';
+          }
+          if (document.getElementById('nbPhotosPreview')) {
+            document.getElementById('nbPhotosPreview').innerHTML = '';
+          }
+          window.nbSelectedPhotos = [];
+        } else {
+          var err = await res.json();
+          alert('Error: ' + (err.message || 'Could not create booking.'));
+        }
+      } catch (err) {
+        console.error(err);
+        alert('A connection error occurred.');
       }
-    } catch (err) {
-      console.error(err);
-      alert('A connection error occurred.');
-    }
+    }, { delayMs: 2500, loadingHtml: 'Creating...' });
   });
 })();
 
