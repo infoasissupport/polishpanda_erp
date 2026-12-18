@@ -59,6 +59,65 @@
 
 #staff.tab-attendance .stf-employee-view{display:none;}
 
+/* ---------- SALARY (carry forward) ---------- */
+.emp-sal-month{font-size:11px;font-weight:600;color:#98a2b3;text-transform:uppercase;letter-spacing:.03em;}
+.emp-sal-head{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.emp-slip-btn{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px;border-radius:6px;border:1px solid #bbf7d0;background:#fff;color:#15803D;font-size:11.5px;font-weight:600;cursor:pointer;}
+.emp-slip-btn:hover{background:#ECFDF5;}
+.sal-slip-download{margin-left:auto;height:36px;display:inline-flex;align-items:center;gap:6px;}
+.emp-sal-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#64748b;font-weight:500;}
+.emp-sal-row span:last-child{font-weight:600;color:#344054;}
+.emp-sal-row.emp-sal-remaining{font-size:12.5px;color:#101828;font-weight:600;padding-top:4px;border-top:1px dashed #eef0f3;}
+.emp-sal-row.emp-sal-remaining span:last-child{font-weight:700;}
+.emp-sal-none{font-size:11.5px;color:#98a2b3;}
+.emp-action-btn.salary{color:#15803D;border-color:#bbf7d0;}
+.emp-action-btn.salary:hover{background:#ECFDF5;}
+.sal-pos{color:#15803D !important;}
+.sal-neg{color:#DC2626 !important;}
+.sal-zero{color:#667085 !important;}
+.sal-month-picker{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:13px;color:#667085;font-weight:500;}
+.sal-month-picker select{height:36px;padding:0 10px;border:1px solid #e2e6ec;border-radius:10px;background:#fff;color:#344054;font-size:13px;min-width:160px;}
+.sal-summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:8px;}
+.sal-summary-item{padding:10px 12px;border:1px solid #eef0f3;border-radius:10px;background:#f9fafb;}
+.sal-summary-label{font-size:11px;color:#667085;font-weight:500;margin-bottom:4px;}
+.sal-summary-value{font-size:15px;font-weight:700;color:#101828;}
+.sal-formula{font-size:11.5px;color:#98a2b3;margin-bottom:14px;}
+/* month picker + summary stay at the top of the popup while its body scrolls
+   (top:-10px cancels the modal body's top padding so nothing shows through above it) */
+.sal-sticky-head{position:sticky;top:-10px;z-index:3;background:#fff;margin:-10px -16px 0;padding:10px 16px 4px;border-bottom:1px solid #f2f4f7;}
+.sal-sticky-head .sal-summary{margin-bottom:6px;}
+#salaryHistoryModal .modal-body{max-height:max(459px, calc(100vh - 12vh - 60px));}
+.sal-table-wrap{overflow-x:auto;border:1px solid #eef0f3;border-radius:10px;}
+.sal-table{width:100%;border-collapse:collapse;font-size:12.5px;}
+.sal-table th{text-align:right;padding:9px 12px;background:#f9fafb;color:#667085;font-weight:600;font-size:11.5px;white-space:nowrap;border-bottom:1px solid #eef0f3;}
+.sal-table td{text-align:right;padding:9px 12px;color:#344054;border-bottom:1px solid #f2f4f7;white-space:nowrap;}
+.sal-table th:first-child,.sal-table td:first-child{text-align:left;}
+.sal-table tbody tr{cursor:pointer;}
+.sal-table tbody tr:hover{background:#fafbfc;}
+.sal-table tbody tr.active{background:#FFF1E8;}
+.sal-table td:last-child{font-weight:700;}
+.sal-section-title{font-size:12.5px;font-weight:700;color:#344054;margin:0 0 8px;}
+.sal-payments-wrap{margin-bottom:16px;}
+.sal-payments-table tbody tr{cursor:default;}
+.sal-payments-table tbody tr:hover{background:transparent;}
+.sal-payments-table th:nth-child(2),.sal-payments-table td:nth-child(2),
+.sal-payments-table th:nth-child(3),.sal-payments-table td:nth-child(3){text-align:left;}
+.sal-payments-table td:nth-child(3){white-space:normal;min-width:180px;color:#475467;text-transform:none;}
+.sal-payments-empty td{text-transform:none;}
+.sal-payments-table tr.sal-payments-total td{font-weight:700;color:#101828;background:#f9fafb;}
+.sal-payments-table tr.sal-payments-total td:last-child{text-align:right;}
+.sal-type{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;}
+.sal-type-advance{background:#FFF7ED;color:#C2410C;}
+.sal-type-daily{background:#EFF6FF;color:#1D4ED8;}
+.sal-type-salary{background:#ECFDF5;color:#15803D;}
+.sal-payments-empty td{text-align:center !important;color:#98a2b3;font-weight:500 !important;}
+@media(max-width:640px){
+  .sal-summary{grid-template-columns:repeat(2,minmax(0,1fr));}
+  /* on phones the summary is too tall to pin; let it scroll with the rest */
+  .sal-sticky-head{position:static;}
+  .sal-summary-item:last-child{grid-column:1 / -1;}
+}
+
 /* ---------- STAFF FORM: PROFILE PHOTO PICKER ---------- */
 .stf-photo-picker{position:relative;width:64px;height:64px;border-radius:50%;background:#f6f7f9;border:1.5px dashed #d7dbe1;display:flex;align-items:center;justify-content:center;color:#98a2b3;font-size:22px;cursor:pointer;flex-shrink:0;overflow:hidden;}
 .stf-photo-picker:hover{border-color:var(--accent);color:var(--accent);}
@@ -90,6 +149,11 @@
 .emp-title-badge{display:inline-block;margin-top:6px;font-size:11px;font-weight:600;padding:3px 10px;border-radius:999px;background:#EFF6FF;color:#1D4ED8;}
 .emp-detail-row{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#475467;margin-bottom:8px;}
 .emp-detail-row svg, .emp-detail-row i{width:15px;flex-shrink:0;color:#98a2b3;font-size:15px;}
+/* phone and branch on one line */
+.emp-detail-pair{display:flex;align-items:center;gap:16px;margin-bottom:8px;min-width:0;}
+.emp-detail-pair .emp-detail-row{margin-bottom:0 !important;min-width:0;}
+.emp-detail-pair .emp-detail-row:first-child{flex-shrink:0;}
+.emp-detail-pair .emp-detail-row span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .emp-card-footer{display:flex;align-items:center;justify-content:space-between;margin-top:6px;padding-top:12px;border-top:1px solid #f0f1f3;}
 .emp-salary-label{font-size:12px;color:#98a2b3;}
 

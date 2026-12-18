@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\WhatsappChat;
 use App\Support\InvoiceCalculator;
+use App\Support\SalaryLedger;
 use App\Support\ServicePricing;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -1763,18 +1764,19 @@ FILES:
             ->get()
             ->keyBy('staff_id');
 
-        $now = now();
-        $expenses = \App\Models\Expense::where('user_id', $userId)
-            ->where('category', 'staff_salary')
-            ->whereYear('expense_date', $now->year)
-            ->whereMonth('expense_date', $now->month)
-            ->selectRaw('ref_id, SUM(amount) as total_paid')
-            ->groupBy('ref_id')
-            ->pluck('total_paid', 'ref_id');
+        // Salary month shown on the employee cards ("YYYY-MM"), default this month
+        $salaryMonth = $request->query('salary_month');
+        if (!is_string($salaryMonth) || !preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $salaryMonth)) {
+            $salaryMonth = now()->format('Y-m');
+        }
+        $ledgers = SalaryLedger::build($userId, $staffList);
+        $currentMonth = now()->format('Y-m');
 
         // Attach attendance status to each staff member
         foreach ($staffList as $staff) {
-            $staff->paid_this_month = $expenses[$staff->id] ?? 0;
+            $rows = $ledgers[$staff->id] ?? [];
+            $staff->salary = SalaryLedger::month($rows, $salaryMonth);
+            $staff->paid_this_month = SalaryLedger::month($rows, $currentMonth)['total_paid'] ?? 0;
             if (isset($attendance[$staff->id])) {
                 $attRecord = $attendance[$staff->id];
                 $staff->attendance = $attRecord->status;
@@ -2007,6 +2009,13 @@ FILES:
         if (!Schema::hasColumn('staff', 'date_of_birth')) {
             unset($staffData['date_of_birth']);
         }
+
+        // A salary change applies from this month on: record the earlier months with the old
+        // salary first, so their figures are kept as they were
+        if (array_key_exists('base_salary', $staffData) && (int) ($staffData['base_salary'] ?? 0) !== (int) $staff->base_salary) {
+            SalaryLedger::build($userId, collect([$staff]));
+        }
+
         $staff->update($staffData);
 
         // Auto-create/sync User account if role is manager
@@ -2156,6 +2165,74 @@ FILES:
         $staff->delete();
 
         return response()->json(['status' => 'success']);
+    }
+
+    /**
+     * Monthly salary ledger of one employee: every month with base salary, balance carried in,
+     * advance / daily given, total paid and closing balance (newest month first), plus the month
+     * asked for in ?month=YYYY-MM. ?exclude_expense=ID leaves one payment out, for the Expenses
+     * screen while that payment is being edited; nothing is stored in that case.
+     */
+    public function getStaffSalary(Request $request, $id)
+    {
+        $userId = $this->currentUserId();
+        $staff = $this->applyBranchFilter(Staff::where('user_id', $userId), $request)->findOrFail($id);
+
+        $month = $request->query('month');
+        if (!is_string($month) || !preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
+            $month = now()->format('Y-m');
+        }
+        $excludeExpenseId = $request->filled('exclude_expense') ? (int) $request->query('exclude_expense') : null;
+
+        $rows = SalaryLedger::build($userId, collect([$staff]), $excludeExpenseId, $excludeExpenseId === null)[$staff->id] ?? [];
+
+        // The individual payments behind each month's totals: date given, type, purpose, amount
+        $payments = SalaryLedger::payments($userId, $staff->id, $excludeExpenseId);
+
+        foreach ($rows as &$row) {
+            $row['payments'] = $payments[$row['period']] ?? [];
+        }
+        unset($row);
+
+        return response()->json([
+            'staff_id' => $staff->id,
+            'base_salary' => (int) $staff->base_salary,
+            'month' => $month,
+            'selected' => SalaryLedger::month($rows, $month),
+            'months' => array_reverse($rows),
+        ]);
+    }
+
+    /**
+     * Printable salary slip of one employee for ?month=YYYY-MM (default this month), opened in a
+     * new tab; the page opens the browser's print dialog so it can be saved as a PDF.
+     */
+    public function salarySlip(Request $request, $id)
+    {
+        $userId = $this->currentUserId();
+        $staff = $this->applyBranchFilter(Staff::where('user_id', $userId), $request)->findOrFail($id);
+
+        $month = $request->query('month');
+        if (!is_string($month) || !preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $month)) {
+            $month = now()->format('Y-m');
+        }
+
+        $rows = SalaryLedger::build($userId, collect([$staff]))[$staff->id] ?? [];
+        $row = SalaryLedger::month($rows, $month);
+        $payments = SalaryLedger::payments($userId, $staff->id)[$month] ?? [];
+
+        $settings = CompanySetting::where('user_id', $userId)->first() ?? new CompanySetting();
+        $branchName = $staff->branch_id ? Branch::where('id', $staff->branch_id)->value('name') : null;
+
+        return view('salary-slip', [
+            'staff' => $staff,
+            'row' => $row,
+            'payments' => $payments,
+            'settings' => $settings,
+            'branchName' => $branchName ?: $staff->branch,
+            'monthLabel' => \Carbon\Carbon::createFromFormat('Y-m-d', $month . '-01')->format('F Y'),
+            'period' => $month,
+        ]);
     }
 
     public function getStaffMonthlyAttendance(Request $request, $id)
@@ -3021,6 +3098,7 @@ FILES:
             'items.*.product_id' => 'nullable|integer',
             'items.*.hsn_sac' => 'nullable|string|max:255',
             'items.*.unit' => 'nullable|string|max:255',
+            'notes' => 'nullable|string|max:5000',
         ]);
 
         $userId = $this->currentUserId();
@@ -3094,6 +3172,11 @@ FILES:
 
         if (array_key_exists('discount_amount', $validated)) {
             $invoice->discount_amount = $validated['discount_amount'];
+        }
+
+        if (array_key_exists('notes', $validated)) {
+            $notes = trim((string) ($validated['notes'] ?? ''));
+            $invoice->notes = $notes === '' ? null : $notes;
         }
 
         if (array_key_exists('subtotal', $validated)) {

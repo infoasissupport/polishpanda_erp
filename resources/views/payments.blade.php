@@ -366,6 +366,11 @@
             <span class="mono" id="editItemTotalCalc" style="font-weight: 700; color: #0f172a; font-size: 14px;">₹0.00</span>
           </div>
         </div>
+
+        <div class="field" style="margin-top: 16px; margin-bottom: 0; border-top: 1px solid #e2e8f0; padding-top: 14px;">
+          <label class="label" for="editInvoiceNotes" style="font-weight: 700; font-size: 13.5px; color: #1e293b;">Notes</label>
+          <textarea id="editInvoiceNotes" rows="3" maxlength="5000" placeholder="Add a note for this invoice (optional)" style="width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; font-size: 13px; color: #1e293b; resize: vertical; font-family: inherit;"></textarea>
+        </div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn" onclick="window.SW.closeModal('editInvoiceModal')">Cancel</button>
