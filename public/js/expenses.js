@@ -421,6 +421,30 @@
   // staff dropdown select auto-filler
   var expSalaryType = document.getElementById('expSalaryType');
   
+  // Remaining salary for the expense date's month, with last month's balance carried forward
+  // (previous balance + base salary - paid so far, leaving out the payment being edited)
+  var salaryFillToken = 0;
+  async function fillRemainingSalary(staffId, baseSalary) {
+    var token = ++salaryFillToken;
+    var d = dateInput.value ? new Date(dateInput.value + 'T00:00:00') : new Date();
+    if (isNaN(d.getTime())) d = new Date();
+    var monthKey = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    var url = '/api/staff/' + staffId + '/salary?month=' + monthKey + (editingId ? '&exclude_expense=' + encodeURIComponent(editingId) : '');
+    var remaining = baseSalary;
+    try {
+      var res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+      if (res.ok) {
+        var data = await res.json();
+        if (data.selected) remaining = Number(data.selected.closing_balance) || 0;
+      }
+    } catch (err) {
+      console.error('Failed to load remaining salary:', err);
+    }
+    // a newer staff / type / date choice has taken over meanwhile
+    if (token !== salaryFillToken || !expSalaryType || expSalaryType.value !== 'monthly' || String(staffSelect.value) !== String(staffId)) return;
+    amountInput.value = Math.max(0, Math.round(remaining));
+  }
+
   function updateStaffSalaryFields() {
     if (!staffSelect || !expSalaryType) return;
     var staffId = staffSelect.value;
@@ -430,32 +454,11 @@
     if (!match) return;
 
     var type = expSalaryType.value;
-    
-    // Calculate previously paid salary this month
-    var expDateVal = dateInput.value;
-    var targetMonth = expDateVal ? new Date(expDateVal) : new Date();
-    var targetKey = targetMonth.getFullYear() + '-' + targetMonth.getMonth();
-
-    var previouslyPaid = 0;
-    EXPENSES.forEach(function (e) {
-      // Don't include the expense we are currently editing
-      if (editingId && e.id === editingId) return;
-      
-      if (e.category === 'staff_salary' && String(e.ref_id) === String(staffId)) {
-        var d = parseExpenseDate(e);
-        if (d && (d.getFullYear() + '-' + d.getMonth()) === targetKey) {
-          previouslyPaid += Number(e.amount) || 0;
-        }
-      }
-    });
-    
     var baseSalary = Number(match.base_salary) || 0;
-    var remaining = baseSalary - previouslyPaid;
-    if (remaining < 0) remaining = 0;
 
     if (type === 'monthly') {
       nameInput.value = 'Salary: ' + match.name;
-      amountInput.value = remaining;
+      fillRemainingSalary(staffId, baseSalary);
     } else if (type === 'advance') {
       nameInput.value = 'Advance Salary: ' + match.name;
       amountInput.value = '';

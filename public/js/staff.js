@@ -74,12 +74,6 @@
     return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
   }
 
-  // "1998-04-07" -> "07/04/1998" (DD/MM/YYYY)
-  function formatDob(dateStr) {
-    var p = String(dateStr || '').slice(0, 10).split('-');
-    return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : '';
-  }
-
   // Birthday matches today's day and month; 29 Feb birthdays count on 28 Feb in non-leap years
   function isBirthdayToday(s) {
     if (!s || !s.date_of_birth) return false;
@@ -93,16 +87,7 @@
     return month === tm && day === td;
   }
 
-  function formatJoinedDate(dateStr) {
-    if (!dateStr) return null;
-    var d = new Date(dateStr);
-    if (isNaN(d.getTime())) return null;
-    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-  }
-
   var PHONE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.362 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.338 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>';
-  // inline cake icon (ti-cake is not in the bundled Tabler icon font)
-  var CAKE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M4 20v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6"/><path d="M4 16c1.3 0 1.3-1 2.7-1s1.3 1 2.6 1 1.4-1 2.7-1 1.3 1 2.6 1 1.4-1 2.7-1 1.4 1 2.7 1"/><path d="M8 12V9M12 12V9M16 12V9"/><path d="M8 6.5a1 1 0 0 0 1-1C9 4.6 8 3.5 8 3.5S7 4.6 7 5.5a1 1 0 0 0 1 1zM12 6.5a1 1 0 0 0 1-1c0-.9-1-2-1-2s-1 1.1-1 2a1 1 0 0 0 1 1zM16 6.5a1 1 0 0 0 1-1c0-.9-1-2-1-2s-1 1.1-1 2a1 1 0 0 0 1 1z"/></svg>';
   var EMP_PENCIL_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>';
   var EMP_TRASH_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>';
 
@@ -215,6 +200,42 @@
     return STAFF.filter(function (s) { return matchesSearch(s, query); });
   }
 
+  // ---------- Salary (carry forward) ----------
+  var MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  function thisMonthKey() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+
+  // cards show the current month; other months are in the Salary History popup
+  var selectedSalaryMonth = thisMonthKey();
+
+  var SLIP_DOWNLOAD_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>';
+
+  // salary slip for one month opens in a new tab with the print / save-as-PDF dialog
+  function openSalarySlip(id, monthKey) {
+    window.open('/staff/' + encodeURIComponent(id) + '/salary-slip?month=' + encodeURIComponent(monthKey || selectedSalaryMonth), '_blank');
+  }
+
+  function salaryMonthLabel(key) {
+    var parts = String(key || '').split('-');
+    var m = parseInt(parts[1], 10);
+    return (MONTH_SHORT[m - 1] || '') + ' ' + (parts[0] || '');
+  }
+
+  // -₹2,000 / ₹10,000
+  function formatRupee(n) {
+    var v = Math.round(Number(n) || 0);
+    return (v < 0 ? '-' : '') + '₹' + Math.abs(v).toLocaleString('en-IN');
+  }
+
+  // green: still owed · red: paid in excess · grey: settled
+  function balanceClass(n) {
+    var v = Math.round(Number(n) || 0);
+    return v > 0 ? 'sal-pos' : (v < 0 ? 'sal-neg' : 'sal-zero');
+  }
+
   function employeeCode(s) {
     return s.employee_id || ('EMP' + String(s.id).padStart(3, '0'));
   }
@@ -222,7 +243,6 @@
   function employeeCardHtml(s) {
     var theme = avatarThemeFor(s);
     var initial = (s.name || '?').trim().charAt(0).toUpperCase();
-    var joined = formatJoinedDate(s.joined_at);
     var avatarHtml = s.photo
       ? '<div class="emp-avatar" style="background-image:url(\'/' + s.photo + '?t=' + new Date(s.updated_at).getTime() + '\');background-size:cover;background-position:center;"></div>'
       : '<div class="emp-avatar" style="background:' + theme.bg + ';color:' + theme.color + ';">' + escapeHtml(initial) + '</div>';
@@ -230,6 +250,7 @@
     return (
       '<div class="emp-card" data-id="' + s.id + '">' +
         '<div class="emp-card-actions">' +
+          '<button type="button" class="emp-action-btn salary" data-action="salary" data-id="' + s.id + '" title="Salary history"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12"></path><path d="M6 9h12"></path><path d="M6 4h3a5 5 0 0 1 0 10H6l8 6"></path></svg></button>' +
           '<button type="button" class="emp-action-btn view-cal" data-action="calendar" data-id="' + s.id + '" title="View Attendance"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></button><button type="button" class="emp-action-btn edit" data-action="edit" data-id="' + s.id + '" title="Edit employee">' + EMP_PENCIL_SVG + '</button>' +
           '<button type="button" class="emp-action-btn delete" data-action="delete" data-id="' + s.id + '" title="Remove employee">' + EMP_TRASH_SVG + '</button>' +
         '</div>' +
@@ -241,28 +262,26 @@
             (s.job_title ? '<span class="emp-title-badge">' + escapeHtml(s.job_title) + '</span>' : '') +
           '</div>' +
         '</div>' +
-        '<div class="emp-detail-row">' + PHONE_SVG + '<span>' + escapeHtml(s.phone || '—') + '</span></div>' +
+        '<div class="emp-detail-pair">' +
+          '<div class="emp-detail-row">' + PHONE_SVG + '<span>' + escapeHtml(s.phone || '—') + '</span></div>' +
+          '<div class="emp-detail-row"><i class="ti ti-users"></i><span>' + escapeHtml(s.department || s.branch || '—') + '</span></div>' +
+        '</div>' +
         (s.email ? '<div class="emp-detail-row"><i class="ti ti-mail"></i><span>' + escapeHtml(s.email) + '</span></div>' : '') +
-        '<div class="emp-detail-row"><i class="ti ti-users"></i><span>' + escapeHtml(s.department || s.branch || '—') + '</span></div>' +
-        (s.native_place ? '<div class="emp-detail-row"><i class="ti ti-map-pin"></i><span>' + escapeHtml(s.native_place) + '</span></div>' : '') +
-        (joined ? '<div class="emp-detail-row"><i class="ti ti-calendar-event"></i><span>Joined ' + joined + '</span></div>' : '') +
-        (s.date_of_birth ? '<div class="emp-detail-row' + (isBirthdayToday(s) ? ' emp-birthday-today' : '') + '">' + CAKE_SVG + '<span>' +
-          (isBirthdayToday(s) ? 'Birthday today · ' : 'Born ') + formatDob(s.date_of_birth) + '</span></div>' : '') +
         '<div class="emp-card-footer" style="flex-direction:column; align-items:stretch; gap:6px;">' +
+          '<div class="emp-sal-head">' +
+            '<span class="emp-sal-month">Salary · ' + escapeHtml(salaryMonthLabel(selectedSalaryMonth)) + '</span>' +
+            '<button type="button" class="emp-slip-btn" data-action="slip" data-id="' + s.id + '" title="Download salary slip for ' + escapeHtml(salaryMonthLabel(selectedSalaryMonth)) + '">' + SLIP_DOWNLOAD_SVG + 'Slip</button>' +
+          '</div>' +
           '<div style="display:flex; justify-content:space-between;">' +
             '<span class="emp-salary-label">Base Salary</span>' +
-            '<span class="emp-salary-value">₹' + Number(s.base_salary || 0).toLocaleString('en-IN') + '/mo</span>' +
+            '<span class="emp-salary-value">' + formatRupee(s.salary ? s.salary.base_salary : s.base_salary) + '/mo</span>' +
           '</div>' +
-          (Number(s.paid_this_month) > 0 ? 
-            '<div style="display:flex; justify-content:space-between; font-size:11.5px;">' +
-              '<span style="color:#64748b; font-weight:500;">Advance / Daily given</span>' +
-              '<span style="color:#f59e0b; font-weight:600;">-₹' + Number(s.paid_this_month).toLocaleString('en-IN') + '</span>' +
-            '</div>' +
-            '<div style="display:flex; justify-content:space-between; font-size:12.5px;">' +
-              '<span style="color:#101828; font-weight:600;">Remaining</span>' +
-              '<span style="color:#10b981; font-weight:700;">₹' + Math.max(0, Number(s.base_salary || 0) - Number(s.paid_this_month)).toLocaleString('en-IN') + '</span>' +
-            '</div>'
-          : '') +
+          (s.salary ?
+            '<div class="emp-sal-row"><span>Previous Balance</span><span class="' + balanceClass(s.salary.opening_balance) + '">' + formatRupee(s.salary.opening_balance) + '</span></div>' +
+            '<div class="emp-sal-row"><span>Advance / Daily Given</span><span>' + formatRupee(s.salary.advance_paid) + '</span></div>' +
+            '<div class="emp-sal-row"><span>Total Paid</span><span>' + formatRupee(s.salary.total_paid) + '</span></div>' +
+            '<div class="emp-sal-row emp-sal-remaining"><span>Remaining</span><span class="' + balanceClass(s.salary.closing_balance) + '">' + formatRupee(s.salary.closing_balance) + '</span></div>'
+          : '<div class="emp-sal-none">No salary due for this month.</div>') +
         '</div>' +
       '</div>'
     );
@@ -356,6 +375,10 @@
           removeStaff(actionId);
         } else if (action === 'calendar') {
           openCalendar(actionId); // monthly attendance calendar
+        } else if (action === 'salary') {
+          openSalaryHistory(actionId);
+        } else if (action === 'slip') {
+          openSalarySlip(actionId, selectedSalaryMonth);
         } else {
           openEdit(actionId);
         }
@@ -885,7 +908,7 @@
     try {
       var selectedDate = attendanceDateInput ? attendanceDateInput.value : new Date().toLocaleDateString('en-CA');
       currentAttendanceDate = selectedDate;
-      var res = await fetch('/api/staff?date=' + selectedDate);
+      var res = await fetch('/api/staff?date=' + selectedDate + '&salary_month=' + encodeURIComponent(selectedSalaryMonth));
       if (res.ok) {
         STAFF = await res.json();
         STAFF.forEach(function (st) {
@@ -1186,6 +1209,152 @@
   var nextCalBtn = document.getElementById('nextMonthBtn');
   if (prevCalBtn) prevCalBtn.addEventListener('click', function() { currentCalDate.setMonth(currentCalDate.getMonth() - 1); renderCalendar(); });
   if (nextCalBtn) nextCalBtn.addEventListener('click', function() { currentCalDate.setMonth(currentCalDate.getMonth() + 1); renderCalendar(); });
+
+  // ---------- Salary history modal ----------
+  var salaryHistoryMonths = [];
+  var salaryHistoryMonthSelect = document.getElementById('salaryHistoryMonth');
+
+  function renderSalarySummary(period) {
+    var summary = document.getElementById('salaryHistorySummary');
+    var body = document.getElementById('salaryHistoryBody');
+    if (!summary || !body) return;
+    var row = salaryHistoryMonths.filter(function (r) { return r.period === period; })[0];
+
+    summary.innerHTML = row ? [
+      ['Base Salary', formatRupee(row.base_salary), ''],
+      ['Previous Balance', formatRupee(row.opening_balance), balanceClass(row.opening_balance)],
+      ['Advance / Daily Given', formatRupee(row.advance_paid), ''],
+      ['Total Paid', formatRupee(row.total_paid), ''],
+      ['Closing Balance', formatRupee(row.closing_balance), balanceClass(row.closing_balance)]
+    ].map(function (it) {
+      return '<div class="sal-summary-item"><div class="sal-summary-label">' + it[0] + '</div><div class="sal-summary-value ' + it[2] + '">' + it[1] + '</div></div>';
+    }).join('') : '';
+
+    Array.prototype.forEach.call(body.querySelectorAll('tr'), function (tr) {
+      tr.classList.toggle('active', tr.getAttribute('data-period') === period);
+    });
+
+    renderSalaryPayments(row);
+  }
+
+  // dd Mon yyyy from "YYYY-MM-DD"
+  function formatGivenDate(ymd) {
+    var p = String(ymd || '').split('-');
+    if (p.length !== 3) return ymd || '—';
+    return p[2] + ' ' + (MONTH_SHORT[parseInt(p[1], 10) - 1] || '') + ' ' + p[0];
+  }
+
+  // every payment of the selected month: when it was given, what kind, what for
+  function renderSalaryPayments(row) {
+    var body = document.getElementById('salaryPaymentsBody');
+    var title = document.getElementById('salaryPaymentsTitle');
+    if (!body) return;
+    if (title) title.textContent = 'Payments' + (row ? ' · ' + salaryMonthLabel(row.period) : '');
+
+    var payments = (row && row.payments) || [];
+    if (!payments.length) {
+      body.innerHTML = '<tr class="sal-payments-empty"><td colspan="4">No payments given this month.</td></tr>';
+      return;
+    }
+
+    body.innerHTML = payments.map(function (p) {
+      var typeKey = String(p.type || 'Salary').toLowerCase();
+      return '<tr>' +
+        '<td>' + escapeHtml(formatGivenDate(p.date)) + '</td>' +
+        '<td><span class="sal-type sal-type-' + escapeHtml(typeKey) + '">' + escapeHtml(p.type || 'Salary') + '</span></td>' +
+        '<td>' + escapeHtml(p.purpose || '—') + '</td>' +
+        '<td>' + formatRupee(p.amount) + '</td>' +
+      '</tr>';
+    }).join('') +
+    '<tr class="sal-payments-total"><td colspan="3">Total Paid</td><td>' + formatRupee(row.total_paid) + '</td></tr>';
+  }
+
+  var salaryHistoryStaffId = null;
+  var salarySlipDownloadBtn = document.getElementById('salarySlipDownloadBtn');
+  if (salarySlipDownloadBtn) {
+    salarySlipDownloadBtn.addEventListener('click', function () {
+      if (!salaryHistoryStaffId) return;
+      var month = salaryHistoryMonthSelect && salaryHistoryMonthSelect.value ? salaryHistoryMonthSelect.value : selectedSalaryMonth;
+      openSalarySlip(salaryHistoryStaffId, month);
+    });
+  }
+
+  window.openSalaryHistory = async function (id) {
+    var staff = findStaff(id);
+    if (!staff) return;
+    salaryHistoryStaffId = id;
+    var titleEl = document.getElementById('salaryHistoryTitle');
+    var body = document.getElementById('salaryHistoryBody');
+    var empty = document.getElementById('salaryHistoryEmpty');
+    var loading = document.getElementById('salaryHistoryLoading');
+    var summary = document.getElementById('salaryHistorySummary');
+    if (titleEl) titleEl.textContent = staff.name + ' - Salary History';
+    salaryHistoryMonths = [];
+    body.innerHTML = '';
+    summary.innerHTML = '';
+    if (salaryHistoryMonthSelect) salaryHistoryMonthSelect.innerHTML = '';
+    var paymentsBody = document.getElementById('salaryPaymentsBody');
+    if (paymentsBody) paymentsBody.innerHTML = '';
+    empty.style.display = 'none';
+    loading.textContent = 'Loading salary history...';
+    loading.style.display = 'block';
+    window.SW.openModal('salaryHistoryModal');
+
+    try {
+      var res = await fetch('/api/staff/' + id + '/salary?month=' + encodeURIComponent(selectedSalaryMonth));
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var data = await res.json();
+      salaryHistoryMonths = data.months || [];
+      loading.style.display = 'none';
+
+      if (!salaryHistoryMonths.length) {
+        empty.style.display = 'block';
+        return;
+      }
+
+      body.innerHTML = salaryHistoryMonths.map(function (r) {
+        return '<tr data-period="' + r.period + '">' +
+          '<td>' + escapeHtml(salaryMonthLabel(r.period)) + '</td>' +
+          '<td>' + formatRupee(r.base_salary) + '</td>' +
+          '<td class="' + balanceClass(r.opening_balance) + '">' + formatRupee(r.opening_balance) + '</td>' +
+          '<td>' + formatRupee(r.advance_paid) + '</td>' +
+          '<td>' + formatRupee(r.total_paid) + '</td>' +
+          '<td class="' + balanceClass(r.closing_balance) + '">' + formatRupee(r.closing_balance) + '</td>' +
+        '</tr>';
+      }).join('');
+
+      if (salaryHistoryMonthSelect) {
+        salaryHistoryMonthSelect.innerHTML = salaryHistoryMonths.map(function (r) {
+          return '<option value="' + r.period + '">' + escapeHtml(salaryMonthLabel(r.period)) + '</option>';
+        }).join('');
+      }
+
+      // open on the month picked on the page, else the latest month
+      var initial = data.selected ? data.selected.period : salaryHistoryMonths[0].period;
+      if (salaryHistoryMonthSelect) salaryHistoryMonthSelect.value = initial;
+      renderSalarySummary(initial);
+    } catch (err) {
+      console.error('Failed to load salary history:', err);
+      loading.textContent = 'Error loading salary history.';
+    }
+  };
+
+  if (salaryHistoryMonthSelect) {
+    salaryHistoryMonthSelect.addEventListener('change', function () {
+      renderSalarySummary(salaryHistoryMonthSelect.value);
+    });
+  }
+
+  var salaryHistoryBodyEl = document.getElementById('salaryHistoryBody');
+  if (salaryHistoryBodyEl) {
+    salaryHistoryBodyEl.addEventListener('click', function (e) {
+      var tr = e.target.closest('tr[data-period]');
+      if (!tr) return;
+      var period = tr.getAttribute('data-period');
+      if (salaryHistoryMonthSelect) salaryHistoryMonthSelect.value = period;
+      renderSalarySummary(period);
+    });
+  }
 
 
   loadStaff();

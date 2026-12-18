@@ -36,6 +36,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/staff', function () {
         return view('staff');
     });
+    Route::get('/staff/{id}/salary-slip', [CarwashApiController::class, 'salarySlip']);
     Route::get('/inventory', function () {
         return view('inventory');
     });
@@ -129,6 +130,7 @@ Route::prefix('api')->group(function () {
     Route::put('/staff/{id}', [CarwashApiController::class, 'updateStaff']);
     Route::post('/staff/attendance/bulk', [CarwashApiController::class, 'bulkUpdateAttendance']);
     Route::get('/staff/{id}/attendance', [CarwashApiController::class, 'getStaffMonthlyAttendance']);
+    Route::get('/staff/{id}/salary', [CarwashApiController::class, 'getStaffSalary']);
     Route::post('/staff/{id}/photo', [CarwashApiController::class, 'uploadStaffPhoto']);
     Route::post('/staff/{id}/document', [CarwashApiController::class, 'uploadStaffDocument']);
     Route::delete('/staff/{id}', [CarwashApiController::class, 'deleteStaff']);

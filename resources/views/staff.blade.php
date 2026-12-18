@@ -286,6 +286,47 @@
     </div>
   </div>
 </div>
+
+<div class="modal-overlay" id="salaryHistoryModal">
+  <div class="modal" style="max-width: 760px;">
+    <div class="modal-header">
+      <div class="modal-title" id="salaryHistoryTitle">Salary History</div>
+      <button class="icon-btn" onclick="window.SW.closeModal('salaryHistoryModal')" aria-label="Close modal"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <!-- stays pinned at the top while the payments / history tables scroll -->
+      <div class="sal-sticky-head">
+        <div class="sal-month-picker">
+          <label for="salaryHistoryMonth">Month</label>
+          <select id="salaryHistoryMonth"></select>
+          <button type="button" class="btn sal-slip-download" id="salarySlipDownloadBtn"><i class="ti ti-download"></i>Download Slip</button>
+        </div>
+        <div class="sal-summary" id="salaryHistorySummary"></div>
+      </div>
+      <div class="sal-formula">Previous balance + Base salary − Total paid = Closing balance. A negative balance (paid in excess) is taken off the next month.</div>
+      <div class="sal-section-title" id="salaryPaymentsTitle">Payments</div>
+      <div class="sal-table-wrap sal-payments-wrap">
+        <table class="sal-table sal-payments-table">
+          <thead>
+            <tr><th>Given Date</th><th>Type</th><th>Purpose</th><th>Amount</th></tr>
+          </thead>
+          <tbody id="salaryPaymentsBody"></tbody>
+        </table>
+      </div>
+      <div class="sal-section-title">Monthly History</div>
+      <div class="sal-table-wrap">
+        <table class="sal-table">
+          <thead>
+            <tr><th>Month</th><th>Base Salary</th><th>Previous Balance</th><th>Advance / Daily</th><th>Total Paid</th><th>Closing Balance</th></tr>
+          </thead>
+          <tbody id="salaryHistoryBody"></tbody>
+        </table>
+      </div>
+      <div class="stf-empty" id="salaryHistoryEmpty" style="display:none;">No salary months yet.</div>
+      <div id="salaryHistoryLoading" style="display:none; text-align:center; padding:2rem; color:#667085;">Loading salary history...</div>
+    </div>
+  </div>
+</div>
 @endsection
 
 @section('scripts')
