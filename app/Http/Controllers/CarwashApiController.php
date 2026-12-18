@@ -3021,6 +3021,7 @@ FILES:
             'items.*.product_id' => 'nullable|integer',
             'items.*.hsn_sac' => 'nullable|string|max:255',
             'items.*.unit' => 'nullable|string|max:255',
+            'notes' => 'nullable|string|max:5000',
         ]);
 
         $userId = $this->currentUserId();
@@ -3094,6 +3095,11 @@ FILES:
 
         if (array_key_exists('discount_amount', $validated)) {
             $invoice->discount_amount = $validated['discount_amount'];
+        }
+
+        if (array_key_exists('notes', $validated)) {
+            $notes = trim((string) ($validated['notes'] ?? ''));
+            $invoice->notes = $notes === '' ? null : $notes;
         }
 
         if (array_key_exists('subtotal', $validated)) {

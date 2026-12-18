@@ -2003,6 +2003,9 @@
         discountEl.value = (inv.discount_amount != null ? inv.discount_amount : 0);
       }
 
+      var notesEl = document.getElementById('editInvoiceNotes');
+      if (notesEl) notesEl.value = inv.notes || '';
+
       var methodEl = document.getElementById('editInvoiceMethod');
       if (methodEl) {
         methodEl.value = (inv.method && inv.method !== 'pending') ? inv.method : 'cash';
@@ -2101,6 +2104,8 @@
         payment_status: statusVal,
         items: validItems
       };
+      var notesInputEl = document.getElementById('editInvoiceNotes');
+      if (notesInputEl) payload.notes = notesInputEl.value.trim();
       if (dateVal) payload.date = dateVal;
       if (subtotalVal !== null && !isNaN(subtotalVal) && subtotalVal >= 0) {
         payload.subtotal = subtotalVal;
